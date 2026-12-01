@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import {
-  getAuth,
+  initializeAuth,
+  browserSessionPersistence,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged
@@ -71,7 +72,14 @@ let db = null;
 
 if (firebaseConfig) {
   firebaseApp = initializeApp(firebaseConfig);
-  auth = getAuth(firebaseApp);
+  // Login hanya berlaku selama tab terbuka: tutup tab/browser = wajib masukkan kode lagi
+  auth = initializeAuth(firebaseApp, { persistence: browserSessionPersistence });
+  // Bersihkan sesi permanen dari versi lama (dulu login disimpan di IndexedDB)
+  try {
+    globalThis.indexedDB?.deleteDatabase('firebaseLocalStorageDb');
+  } catch {
+    /* tidak masalah kalau browser menolak */
+  }
   db = getFirestore(firebaseApp);
 }
 
