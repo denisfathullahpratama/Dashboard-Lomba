@@ -19,7 +19,8 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { DEFAULT_FONNTE_CONFIG, TEAM_MEMBERS } from '../lib/constants';
-import { appId, firebaseProjectId, saveFonnteConfig } from '../lib/storage';
+import { TEAM_LOGIN_EMAIL, appId, firebaseProjectId, normalizeTeamCode, saveFonnteConfig } from '../lib/storage';
+import { FIREBASE_WEB_CONFIG } from '../lib/firebaseConfig';
 import {
   calculateDaysLeft,
   getEffectiveMaxMembers,
@@ -45,7 +46,10 @@ function buildGoogleAppsScript({
   scheduleMode,
   intervalDays,
   timesPerDay,
-  daysThreshold
+  daysThreshold,
+  apiKey,
+  teamEmail,
+  teamCode
 }) {
   const safeHour = String(scheduleHour || '08').padStart(2, '0');
   const hourInt = parseInt(safeHour, 10) || 8;
@@ -73,8 +77,29 @@ const CONFIG = {
   APP_ID: '${appIdValue}',
   FONNTE_TOKEN: '${fonnteToken}',
   GROUP_TARGET_ID: '${groupTargetId}',
-  DAYS_THRESHOLD: ${Number(daysThreshold) || 7} // Kirim pengingat jika deadline <= H-${Number(daysThreshold) || 7}
+  DAYS_THRESHOLD: ${Number(daysThreshold) || 7}, // Kirim pengingat jika deadline <= H-${Number(daysThreshold) || 7}
+  // Login akun tim supaya bisa membaca Firestore (aturan database hanya mengizinkan akun tim)
+  FIREBASE_API_KEY: '${apiKey}',
+  TEAM_EMAIL: '${teamEmail}',
+  TEAM_CODE: '${teamCode || 'ISI_KODE_TIM_DI_SINI'}'
 };
+
+function ambilTokenFirebase_() {
+  const res = UrlFetchApp.fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + CONFIG.FIREBASE_API_KEY,
+    {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({ email: CONFIG.TEAM_EMAIL, password: CONFIG.TEAM_CODE, returnSecureToken: true }),
+      muteHttpExceptions: true
+    }
+  );
+  if (res.getResponseCode() !== 200) {
+    Logger.log('Login Firebase gagal, cek TEAM_CODE: ' + res.getContentText());
+    return null;
+  }
+  return JSON.parse(res.getContentText()).idToken;
+}
 
 function kirimPengingatMarkasLomba() {
   const url =
@@ -84,7 +109,13 @@ function kirimPengingatMarkasLomba() {
     CONFIG.APP_ID +
     '/public/data/competitions?pageSize=100';
 
-  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  const idToken = ambilTokenFirebase_();
+  if (!idToken) return;
+
+  const res = UrlFetchApp.fetch(url, {
+    headers: { Authorization: 'Bearer ' + idToken },
+    muteHttpExceptions: true
+  });
   if (res.getResponseCode() !== 200) {
     Logger.log('Gagal mengambil data Firestore: ' + res.getContentText());
     return;
@@ -276,6 +307,8 @@ export function WhatsappBotView({
   const [copiedScript, setCopiedScript] = useState(false);
   const [customProjectId, setCustomProjectId] = useState(firebaseProjectId);
   const [customAppId, setCustomAppId] = useState(appId);
+  // Kode tim hanya diketik saat menyalin skrip; tidak disimpan di mana pun
+  const [scriptTeamCode, setScriptTeamCode] = useState('');
   const [scheduleMode, setScheduleMode] = useState(fonnteConfig.scheduleMode || 'daily');
   const [scheduleHour, setScheduleHour] = useState(fonnteConfig.scheduleHour || '08');
   const [intervalDays, setIntervalDays] = useState(fonnteConfig.intervalDays || 1);
@@ -375,6 +408,9 @@ export function WhatsappBotView({
   const generatedAppsScript = buildGoogleAppsScript({
     projectId: customProjectId,
     appIdValue: customAppId,
+    apiKey: FIREBASE_WEB_CONFIG.apiKey,
+    teamEmail: TEAM_LOGIN_EMAIL,
+    teamCode: normalizeTeamCode(scriptTeamCode),
     fonnteToken,
     groupTargetId,
     scheduleHour,
@@ -539,10 +575,10 @@ export function WhatsappBotView({
               <p className="text-xs text-faint truncate">Pratinjau pesan · {groupTargetId || 'ID grup belum diisi'}</p>
             </div>
           </div>
-          <div className="bg-[#0b141a] bg-dossier-dots px-4 sm:px-6 py-6 max-h-[620px] overflow-y-auto">
-            <div className="max-w-[560px] bg-[#005c4b] rounded-2xl rounded-tl-md px-4 py-3 text-sm text-[#e9edef] whitespace-pre-wrap leading-relaxed">
+          <div className="wa-chat bg-dossier-dots px-4 sm:px-6 py-6 max-h-[620px] overflow-y-auto">
+            <div className="max-w-[560px] wa-bubble rounded-2xl rounded-tl-md px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed">
               {waMessage}
-              <p className="mt-2 text-right text-[11px] text-[#8696a0]">{hourLabel.replace(' WIB', '')}</p>
+              <p className="mt-2 text-right text-[11px] wa-meta">{hourLabel.replace(' WIB', '')}</p>
             </div>
           </div>
         </Panel>
@@ -699,6 +735,26 @@ export function WhatsappBotView({
           </ol>
 
           <div className="space-y-2">
+            <p className="px-1 text-sm font-semibold text-subtle">Kode tim untuk bot</p>
+            <Panel className="bg-surface overflow-hidden">
+              <FieldRow label="Kode tim" htmlFor="as-code">
+                <input
+                  id="as-code"
+                  type="password"
+                  autoComplete="off"
+                  value={scriptTeamCode}
+                  onChange={(e) => setScriptTeamCode(e.target.value)}
+                  placeholder="Kode yang sama dengan saat login"
+                  className={fieldInputClass}
+                />
+              </FieldRow>
+            </Panel>
+            <p className="px-1 text-xs text-faint">
+              Bot perlu login ke database seperti anggota tim. Kode hanya dimasukkan ke skrip yang kamu salin, tidak disimpan di dashboard.
+            </p>
+          </div>
+
+          <div className="space-y-2">
             <p className="px-1 text-sm font-semibold text-subtle">Jadwal</p>
             <Panel className="bg-surface divide-y divide-line-strong/50 overflow-hidden">
               <FieldRow label="Frekuensi" htmlFor="as-mode">
@@ -801,7 +857,7 @@ export function WhatsappBotView({
 
           <div className="space-y-2">
             <p className="px-1 text-sm font-semibold text-subtle">Code.gs</p>
-            <pre className="p-4 rounded-2xl bg-black/50 text-body text-xs font-code overflow-x-auto max-h-72 leading-relaxed">
+            <pre className="p-4 rounded-2xl bg-surface text-body text-xs font-code overflow-x-auto max-h-72 leading-relaxed">
               {generatedAppsScript}
             </pre>
           </div>

@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: ['selector', '[data-theme="dark"]'],
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
@@ -19,33 +20,35 @@ export default {
         extrabold: '700'
       },
       colors: {
-        ink: { DEFAULT: '#f5f5f7', hover: '#ffffff' },
-        body: '#d2d2d7',
-        subtle: '#a1a1a6',
-        faint: '#98989d',
-        ghost: '#8e8e93',
-        canvas: '#1c1c1e',
-        'on-accent': '#1c1c1e',
-        surface: { DEFAULT: '#2c2c2e', soft: '#232325', strong: '#3a3a3c' },
-        line: { DEFAULT: '#38383a', soft: '#2c2c2e', strong: '#48484a' },
-        // Aksen: Sky Reflection (utama), Muted Olive (sukses), Honey Bronze dikalemkan (peringatan), Blaze Orange dikalemkan/terracotta (bahaya).
-        emerald: { 50: '#272b28', 100: '#2f362f', 200: '#3e4a3b', 300: '#52654d', 400: '#8db580', 500: '#9dbf92', 600: '#8db580', 700: '#9bbe8f', 800: '#afcba6', 900: '#c4d9bd' },
-        green: { 50: '#272b28', 100: '#2f362f', 200: '#3e4a3b', 300: '#52654d', 400: '#8db580', 500: '#9dbf92', 600: '#8db580', 700: '#9bbe8f', 800: '#afcba6', 900: '#c4d9bd' },
-        amber: { 50: '#302b24', 100: '#3f3628', 200: '#594a30', 300: '#7e653b', 400: '#e8b45a', 500: '#ebbe71', 600: '#e8b45a', 700: '#ebbd6e', 800: '#efca8c', 900: '#f3d8a9' },
-        orange: { 50: '#302b24', 100: '#3f3628', 200: '#594a30', 300: '#7e653b', 400: '#e8b45a', 500: '#ebbe71', 600: '#e8b45a', 700: '#ebbd6e', 800: '#efca8c', 900: '#f3d8a9' },
-        yellow: { 50: '#272b28', 100: '#2f362f', 200: '#3e4a3b', 300: '#52654d', 400: '#8db580', 500: '#9dbf92', 600: '#8db580', 700: '#9bbe8f', 800: '#afcba6', 900: '#c4d9bd' },
-        rose: { 50: '#302523', 100: '#3d2c26', 200: '#57382d', 300: '#7a4936', 400: '#e07a4f', 500: '#e48d68', 600: '#e07a4f', 700: '#e48a64', 800: '#e9a284', 900: '#efbaa3' },
-        red: { 50: '#302523', 100: '#3d2c26', 200: '#57382d', 300: '#7a4936', 400: '#e07a4f', 500: '#e48d68', 600: '#e07a4f', 700: '#e48a64', 800: '#e9a284', 900: '#efbaa3' },
-        teal: { 50: '#272c2c', 100: '#2f3736', 200: '#3d4b49', 300: '#516762', 400: '#8ab8ac', 500: '#9ac2b8', 600: '#8ab8ac', 700: '#98c1b6', 800: '#adcdc5', 900: '#c2dad4' },
-        cyan: { 50: '#272c2c', 100: '#2f3736', 200: '#3d4b49', 300: '#516762', 400: '#8ab8ac', 500: '#9ac2b8', 600: '#8ab8ac', 700: '#98c1b6', 800: '#adcdc5', 900: '#c2dad4' },
-        indigo: { 50: '#302b24', 100: '#3f3628', 200: '#594a30', 300: '#7e653b', 400: '#e8b45a', 500: '#ebbe71', 600: '#e8b45a', 700: '#ebbd6e', 800: '#efca8c', 900: '#f3d8a9' },
-        blue: { 50: '#272c31', 100: '#2e373e', 200: '#3c4c56', 300: '#4f6877', 400: '#86bbd8', 500: '#97c5dd', 600: '#86bbd8', 700: '#95c3dd', 800: '#aacfe4', 900: '#c0dceb' },
-        sky: { 50: '#272c31', 100: '#2e373e', 200: '#3c4c56', 300: '#4f6877', 400: '#86bbd8', 500: '#97c5dd', 600: '#86bbd8', 700: '#95c3dd', 800: '#aacfe4', 900: '#c0dceb' },
-        purple: { 50: '#302b24', 100: '#3f3628', 200: '#594a30', 300: '#7e653b', 400: '#e8b45a', 500: '#ebbe71', 600: '#e8b45a', 700: '#ebbd6e', 800: '#efca8c', 900: '#f3d8a9' },
-        violet: { 50: '#302b24', 100: '#3f3628', 200: '#594a30', 300: '#7e653b', 400: '#e8b45a', 500: '#ebbe71', 600: '#e8b45a', 700: '#ebbd6e', 800: '#efca8c', 900: '#f3d8a9' },
-        slate: { 50: '#27272a', 100: '#2f2f32', 200: '#3e3e41', 300: '#535356', 400: '#8e8e93', 500: '#9e9ea2', 600: '#8e8e93', 700: '#9c9ca0', 800: '#b0b0b3', 900: '#c4c4c7' },
-        gray: { 50: '#27272a', 100: '#2f2f32', 200: '#3e3e41', 300: '#535356', 400: '#8e8e93', 500: '#9e9ea2', 600: '#8e8e93', 700: '#9c9ca0', 800: '#b0b0b3', 900: '#c4c4c7' },
-        accent: { 50: '#272c31', 100: '#2e373e', 200: '#3c4c56', 300: '#4f6877', 400: '#86bbd8', 500: '#97c5dd', 600: '#86bbd8', 700: '#95c3dd', 800: '#aacfe4', 900: '#c0dceb' },
+        page: 'rgb(var(--c-page) / <alpha-value>)',
+        canvas: 'rgb(var(--c-canvas) / <alpha-value>)',
+        'on-accent': 'rgb(var(--c-on-accent) / <alpha-value>)',
+        ink: { DEFAULT: 'rgb(var(--c-ink) / <alpha-value>)', hover: 'rgb(var(--c-ink-hover) / <alpha-value>)' },
+        body: 'rgb(var(--c-body) / <alpha-value>)',
+        subtle: 'rgb(var(--c-subtle) / <alpha-value>)',
+        faint: 'rgb(var(--c-faint) / <alpha-value>)',
+        ghost: 'rgb(var(--c-ghost) / <alpha-value>)',
+        surface: { DEFAULT: 'rgb(var(--c-surface) / <alpha-value>)', soft: 'rgb(var(--c-surface-soft) / <alpha-value>)', strong: 'rgb(var(--c-surface-strong) / <alpha-value>)' },
+        line: { DEFAULT: 'rgb(var(--c-line) / <alpha-value>)', soft: 'rgb(var(--c-line-soft) / <alpha-value>)', strong: 'rgb(var(--c-line-strong) / <alpha-value>)' },
+        // Aksen: Sky Reflection (utama), Muted Olive (sukses), Honey (peringatan), Terracotta (bahaya).
+        // Nilai per tema ada di src/index.css (:root dan :root[data-theme="light"]).
+        accent: { 50: 'rgb(var(--c-accent-50) / <alpha-value>)', 100: 'rgb(var(--c-accent-100) / <alpha-value>)', 200: 'rgb(var(--c-accent-200) / <alpha-value>)', 300: 'rgb(var(--c-accent-300) / <alpha-value>)', 400: 'rgb(var(--c-accent-400) / <alpha-value>)', 500: 'rgb(var(--c-accent-500) / <alpha-value>)', 600: 'rgb(var(--c-accent-600) / <alpha-value>)', 700: 'rgb(var(--c-accent-700) / <alpha-value>)', 800: 'rgb(var(--c-accent-800) / <alpha-value>)', 900: 'rgb(var(--c-accent-900) / <alpha-value>)' },
+        blue: { 50: 'rgb(var(--c-accent-50) / <alpha-value>)', 100: 'rgb(var(--c-accent-100) / <alpha-value>)', 200: 'rgb(var(--c-accent-200) / <alpha-value>)', 300: 'rgb(var(--c-accent-300) / <alpha-value>)', 400: 'rgb(var(--c-accent-400) / <alpha-value>)', 500: 'rgb(var(--c-accent-500) / <alpha-value>)', 600: 'rgb(var(--c-accent-600) / <alpha-value>)', 700: 'rgb(var(--c-accent-700) / <alpha-value>)', 800: 'rgb(var(--c-accent-800) / <alpha-value>)', 900: 'rgb(var(--c-accent-900) / <alpha-value>)' },
+        sky: { 50: 'rgb(var(--c-accent-50) / <alpha-value>)', 100: 'rgb(var(--c-accent-100) / <alpha-value>)', 200: 'rgb(var(--c-accent-200) / <alpha-value>)', 300: 'rgb(var(--c-accent-300) / <alpha-value>)', 400: 'rgb(var(--c-accent-400) / <alpha-value>)', 500: 'rgb(var(--c-accent-500) / <alpha-value>)', 600: 'rgb(var(--c-accent-600) / <alpha-value>)', 700: 'rgb(var(--c-accent-700) / <alpha-value>)', 800: 'rgb(var(--c-accent-800) / <alpha-value>)', 900: 'rgb(var(--c-accent-900) / <alpha-value>)' },
+        emerald: { 50: 'rgb(var(--c-success-50) / <alpha-value>)', 100: 'rgb(var(--c-success-100) / <alpha-value>)', 200: 'rgb(var(--c-success-200) / <alpha-value>)', 300: 'rgb(var(--c-success-300) / <alpha-value>)', 400: 'rgb(var(--c-success-400) / <alpha-value>)', 500: 'rgb(var(--c-success-500) / <alpha-value>)', 600: 'rgb(var(--c-success-600) / <alpha-value>)', 700: 'rgb(var(--c-success-700) / <alpha-value>)', 800: 'rgb(var(--c-success-800) / <alpha-value>)', 900: 'rgb(var(--c-success-900) / <alpha-value>)' },
+        green: { 50: 'rgb(var(--c-success-50) / <alpha-value>)', 100: 'rgb(var(--c-success-100) / <alpha-value>)', 200: 'rgb(var(--c-success-200) / <alpha-value>)', 300: 'rgb(var(--c-success-300) / <alpha-value>)', 400: 'rgb(var(--c-success-400) / <alpha-value>)', 500: 'rgb(var(--c-success-500) / <alpha-value>)', 600: 'rgb(var(--c-success-600) / <alpha-value>)', 700: 'rgb(var(--c-success-700) / <alpha-value>)', 800: 'rgb(var(--c-success-800) / <alpha-value>)', 900: 'rgb(var(--c-success-900) / <alpha-value>)' },
+        yellow: { 50: 'rgb(var(--c-success-50) / <alpha-value>)', 100: 'rgb(var(--c-success-100) / <alpha-value>)', 200: 'rgb(var(--c-success-200) / <alpha-value>)', 300: 'rgb(var(--c-success-300) / <alpha-value>)', 400: 'rgb(var(--c-success-400) / <alpha-value>)', 500: 'rgb(var(--c-success-500) / <alpha-value>)', 600: 'rgb(var(--c-success-600) / <alpha-value>)', 700: 'rgb(var(--c-success-700) / <alpha-value>)', 800: 'rgb(var(--c-success-800) / <alpha-value>)', 900: 'rgb(var(--c-success-900) / <alpha-value>)' },
+        amber: { 50: 'rgb(var(--c-warn-50) / <alpha-value>)', 100: 'rgb(var(--c-warn-100) / <alpha-value>)', 200: 'rgb(var(--c-warn-200) / <alpha-value>)', 300: 'rgb(var(--c-warn-300) / <alpha-value>)', 400: 'rgb(var(--c-warn-400) / <alpha-value>)', 500: 'rgb(var(--c-warn-500) / <alpha-value>)', 600: 'rgb(var(--c-warn-600) / <alpha-value>)', 700: 'rgb(var(--c-warn-700) / <alpha-value>)', 800: 'rgb(var(--c-warn-800) / <alpha-value>)', 900: 'rgb(var(--c-warn-900) / <alpha-value>)' },
+        orange: { 50: 'rgb(var(--c-warn-50) / <alpha-value>)', 100: 'rgb(var(--c-warn-100) / <alpha-value>)', 200: 'rgb(var(--c-warn-200) / <alpha-value>)', 300: 'rgb(var(--c-warn-300) / <alpha-value>)', 400: 'rgb(var(--c-warn-400) / <alpha-value>)', 500: 'rgb(var(--c-warn-500) / <alpha-value>)', 600: 'rgb(var(--c-warn-600) / <alpha-value>)', 700: 'rgb(var(--c-warn-700) / <alpha-value>)', 800: 'rgb(var(--c-warn-800) / <alpha-value>)', 900: 'rgb(var(--c-warn-900) / <alpha-value>)' },
+        violet: { 50: 'rgb(var(--c-warn-50) / <alpha-value>)', 100: 'rgb(var(--c-warn-100) / <alpha-value>)', 200: 'rgb(var(--c-warn-200) / <alpha-value>)', 300: 'rgb(var(--c-warn-300) / <alpha-value>)', 400: 'rgb(var(--c-warn-400) / <alpha-value>)', 500: 'rgb(var(--c-warn-500) / <alpha-value>)', 600: 'rgb(var(--c-warn-600) / <alpha-value>)', 700: 'rgb(var(--c-warn-700) / <alpha-value>)', 800: 'rgb(var(--c-warn-800) / <alpha-value>)', 900: 'rgb(var(--c-warn-900) / <alpha-value>)' },
+        purple: { 50: 'rgb(var(--c-warn-50) / <alpha-value>)', 100: 'rgb(var(--c-warn-100) / <alpha-value>)', 200: 'rgb(var(--c-warn-200) / <alpha-value>)', 300: 'rgb(var(--c-warn-300) / <alpha-value>)', 400: 'rgb(var(--c-warn-400) / <alpha-value>)', 500: 'rgb(var(--c-warn-500) / <alpha-value>)', 600: 'rgb(var(--c-warn-600) / <alpha-value>)', 700: 'rgb(var(--c-warn-700) / <alpha-value>)', 800: 'rgb(var(--c-warn-800) / <alpha-value>)', 900: 'rgb(var(--c-warn-900) / <alpha-value>)' },
+        indigo: { 50: 'rgb(var(--c-warn-50) / <alpha-value>)', 100: 'rgb(var(--c-warn-100) / <alpha-value>)', 200: 'rgb(var(--c-warn-200) / <alpha-value>)', 300: 'rgb(var(--c-warn-300) / <alpha-value>)', 400: 'rgb(var(--c-warn-400) / <alpha-value>)', 500: 'rgb(var(--c-warn-500) / <alpha-value>)', 600: 'rgb(var(--c-warn-600) / <alpha-value>)', 700: 'rgb(var(--c-warn-700) / <alpha-value>)', 800: 'rgb(var(--c-warn-800) / <alpha-value>)', 900: 'rgb(var(--c-warn-900) / <alpha-value>)' },
+        rose: { 50: 'rgb(var(--c-danger-50) / <alpha-value>)', 100: 'rgb(var(--c-danger-100) / <alpha-value>)', 200: 'rgb(var(--c-danger-200) / <alpha-value>)', 300: 'rgb(var(--c-danger-300) / <alpha-value>)', 400: 'rgb(var(--c-danger-400) / <alpha-value>)', 500: 'rgb(var(--c-danger-500) / <alpha-value>)', 600: 'rgb(var(--c-danger-600) / <alpha-value>)', 700: 'rgb(var(--c-danger-700) / <alpha-value>)', 800: 'rgb(var(--c-danger-800) / <alpha-value>)', 900: 'rgb(var(--c-danger-900) / <alpha-value>)' },
+        red: { 50: 'rgb(var(--c-danger-50) / <alpha-value>)', 100: 'rgb(var(--c-danger-100) / <alpha-value>)', 200: 'rgb(var(--c-danger-200) / <alpha-value>)', 300: 'rgb(var(--c-danger-300) / <alpha-value>)', 400: 'rgb(var(--c-danger-400) / <alpha-value>)', 500: 'rgb(var(--c-danger-500) / <alpha-value>)', 600: 'rgb(var(--c-danger-600) / <alpha-value>)', 700: 'rgb(var(--c-danger-700) / <alpha-value>)', 800: 'rgb(var(--c-danger-800) / <alpha-value>)', 900: 'rgb(var(--c-danger-900) / <alpha-value>)' },
+        teal: { 50: 'rgb(var(--c-mist-50) / <alpha-value>)', 100: 'rgb(var(--c-mist-100) / <alpha-value>)', 200: 'rgb(var(--c-mist-200) / <alpha-value>)', 300: 'rgb(var(--c-mist-300) / <alpha-value>)', 400: 'rgb(var(--c-mist-400) / <alpha-value>)', 500: 'rgb(var(--c-mist-500) / <alpha-value>)', 600: 'rgb(var(--c-mist-600) / <alpha-value>)', 700: 'rgb(var(--c-mist-700) / <alpha-value>)', 800: 'rgb(var(--c-mist-800) / <alpha-value>)', 900: 'rgb(var(--c-mist-900) / <alpha-value>)' },
+        cyan: { 50: 'rgb(var(--c-mist-50) / <alpha-value>)', 100: 'rgb(var(--c-mist-100) / <alpha-value>)', 200: 'rgb(var(--c-mist-200) / <alpha-value>)', 300: 'rgb(var(--c-mist-300) / <alpha-value>)', 400: 'rgb(var(--c-mist-400) / <alpha-value>)', 500: 'rgb(var(--c-mist-500) / <alpha-value>)', 600: 'rgb(var(--c-mist-600) / <alpha-value>)', 700: 'rgb(var(--c-mist-700) / <alpha-value>)', 800: 'rgb(var(--c-mist-800) / <alpha-value>)', 900: 'rgb(var(--c-mist-900) / <alpha-value>)' },
+        slate: { 50: 'rgb(var(--c-neutral-50) / <alpha-value>)', 100: 'rgb(var(--c-neutral-100) / <alpha-value>)', 200: 'rgb(var(--c-neutral-200) / <alpha-value>)', 300: 'rgb(var(--c-neutral-300) / <alpha-value>)', 400: 'rgb(var(--c-neutral-400) / <alpha-value>)', 500: 'rgb(var(--c-neutral-500) / <alpha-value>)', 600: 'rgb(var(--c-neutral-600) / <alpha-value>)', 700: 'rgb(var(--c-neutral-700) / <alpha-value>)', 800: 'rgb(var(--c-neutral-800) / <alpha-value>)', 900: 'rgb(var(--c-neutral-900) / <alpha-value>)' },
+        gray: { 50: 'rgb(var(--c-neutral-50) / <alpha-value>)', 100: 'rgb(var(--c-neutral-100) / <alpha-value>)', 200: 'rgb(var(--c-neutral-200) / <alpha-value>)', 300: 'rgb(var(--c-neutral-300) / <alpha-value>)', 400: 'rgb(var(--c-neutral-400) / <alpha-value>)', 500: 'rgb(var(--c-neutral-500) / <alpha-value>)', 600: 'rgb(var(--c-neutral-600) / <alpha-value>)', 700: 'rgb(var(--c-neutral-700) / <alpha-value>)', 800: 'rgb(var(--c-neutral-800) / <alpha-value>)', 900: 'rgb(var(--c-neutral-900) / <alpha-value>)' },
       },
       borderRadius: {
         md: '6px',
@@ -56,11 +59,11 @@ export default {
       },
       boxShadow: {
         sm: '0 0 0 0 transparent',
-        DEFAULT: '0 2px 8px 0 rgba(0, 0, 0, 0.3)',
-        md: '0 4px 16px 0 rgba(0, 0, 0, 0.35)',
-        lg: '0 16px 48px -8px rgba(0, 0, 0, 0.6)',
-        xl: '0 16px 48px -8px rgba(0, 0, 0, 0.6)',
-        '2xl': '0 24px 60px -8px rgba(0, 0, 0, 0.7)'
+        DEFAULT: 'var(--shadow)',
+        md: 'var(--shadow-md)',
+        lg: 'var(--shadow-lg)',
+        xl: 'var(--shadow-lg)',
+        '2xl': 'var(--shadow-2xl)'
       },
       keyframes: {
         shimmer: {

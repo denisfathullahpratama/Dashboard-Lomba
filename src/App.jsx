@@ -5,7 +5,8 @@ import {
   Sparkles,
   Users,
   MessageSquare,
-  Loader2
+  Loader2,
+  LogOut
 } from 'lucide-react';
 import {
   DEFAULT_FONNTE_CONFIG,
@@ -18,6 +19,7 @@ import { deleteLargeFileFromIDB, getLargeFileFromIDB } from './lib/idb';
 import {
   deleteCompetitionById,
   isCloudMode,
+  signOutTeam,
   subscribeAuth,
   subscribeMarkasData
 } from './lib/storage';
@@ -31,6 +33,8 @@ import { CompetitionDetailView } from './components/CompetitionDetailView';
 import { GuidebookParserView } from './components/GuidebookParserView';
 import { ProfilTimView } from './components/ProfilTimView';
 import { WhatsappBotView } from './components/WhatsappBotView';
+import { LoginView } from './components/LoginView';
+import { ThemeToggle } from './components/ui';
 import {
   DeleteConfirmModal,
   FilePreviewModal,
@@ -46,6 +50,7 @@ const NAV_ITEMS = [
 
 export default function App() {
   const [user, setUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [activeTab, setActiveTab] = useState('radar');
   const [competitions, setCompetitions] = useState([]);
   const [membersProfile, setMembersProfile] = useState(INITIAL_MEMBERS_DATA);
@@ -97,6 +102,8 @@ export default function App() {
   useEffect(() => {
     const unsub = subscribeAuth((currentUser) => {
       setUser(currentUser);
+      setAuthChecked(true);
+      if (!currentUser) setLoadingData(true);
     });
     return () => unsub();
   }, []);
@@ -179,10 +186,23 @@ export default function App() {
     }
   };
 
+  // Belum diketahui status login: layar kosong sebentar, supaya layar login tidak berkedip
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-page flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-faint" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginView />;
+  }
+
   const viewKey = selectedCompetition ? `detail-${selectedCompetition.id}` : activeTab;
 
   return (
-    <div className="min-h-screen bg-black text-ink font-sans">
+    <div className="min-h-screen bg-page text-ink font-sans">
       <ToastNotification toast={toast} />
       <FilePreviewModal previewModal={previewModal} onClose={closeFilePreview} />
       <DeleteConfirmModal
@@ -199,7 +219,7 @@ export default function App() {
       </a>
 
       {/* NAVIGASI ATAS: tipis dan semi-transparan, seperti apple.com */}
-      <header className="sticky top-0 z-40 bg-black/75 backdrop-blur-xl border-b border-line/70">
+      <header className="sticky top-0 z-40 bg-page/75 backdrop-blur-xl border-b border-line/70">
         <div className="max-w-[1120px] mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-6">
           <button
             type="button"
@@ -249,6 +269,19 @@ export default function App() {
             })}
           </nav>
 
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <ThemeToggle />
+          {isCloudMode && (
+            <button
+              type="button"
+              onClick={() => signOutTeam()}
+              aria-label="Keluar"
+              title="Keluar"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-full text-subtle hover:text-ink hover:bg-surface transition-colors"
+            >
+              <LogOut className="w-[18px] h-[18px]" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -267,7 +300,7 @@ export default function App() {
                 <span
                   key={name}
                   aria-hidden="true"
-                  className={`w-7 h-7 rounded-full border-2 border-black flex items-center justify-center text-[11px] font-semibold ${
+                  className={`w-7 h-7 rounded-full border-2 border-page flex items-center justify-center text-[11px] font-semibold ${
                     getMemberBadgeMeta(name, membersProfile[name], idx).bgClass
                   }`}
                 >
@@ -277,6 +310,7 @@ export default function App() {
             </span>
             <span className="sr-only">Buka tim</span>
           </button>
+          </div>
         </div>
       </header>
 
@@ -370,7 +404,7 @@ export default function App() {
       {/* TAB BAR ala iOS untuk HP */}
       <nav
         aria-label="Menu utama"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black/80 backdrop-blur-xl border-t border-line/70 pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-page/80 backdrop-blur-xl border-t border-line/70 pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4">
           {NAV_ITEMS.map((item) => {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" style="color-scheme: dark">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,6 +11,20 @@
     <meta property="og:image" content="/assets/markas-logo.svg" />
     <meta name="twitter:card" content="summary" />
     <meta name="theme-color" content="#000000" />
+    <script>
+      // Pasang tema sebelum halaman tampil supaya tidak berkedip
+      (function () {
+        try {
+          var saved = localStorage.getItem('markas-theme');
+          var theme = saved === 'light' || saved === 'dark'
+            ? saved
+            : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/assets/markas-logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,10 +32,10 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/index-DbP5gNkm.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-ClGEc97Q.css">
+    <script type="module" crossorigin src="/assets/index-_Q-RSNo2.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CINulN14.css">
   </head>
-  <body class="bg-black text-[#f5f5f7] antialiased selection:bg-[#86bbd8]/35 selection:text-white">
+  <body class="bg-page text-ink antialiased selection:bg-accent-400/35">
     <div id="root"></div>
   </body>
 </html>

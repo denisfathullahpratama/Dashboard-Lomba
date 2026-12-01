@@ -1,8 +1,8 @@
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
-  signInAnonymously,
-  signInWithCustomToken,
+  signInWithEmailAndPassword,
+  signOut,
   onAuthStateChanged
 } from 'firebase/auth';
 import {
@@ -148,28 +148,44 @@ function readLocalFonnteConfig() {
   return { ...DEFAULT_FONNTE_CONFIG };
 }
 
+// Akun bersama tim di Firebase Authentication (Email/Password).
+// Kode tim yang diketik pengguna dipakai sebagai password akun ini.
+export const TEAM_LOGIN_EMAIL = 'tim.okchamp@markaslomba.app';
+
+/** "Ok Champ!", "OKCHAMP", "ok champ" -> "okchamp" */
+export function normalizeTeamCode(code) {
+  return String(code || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+export async function signInWithTeamCode(code) {
+  if (!isCloudMode) return;
+  await signInWithEmailAndPassword(auth, TEAM_LOGIN_EMAIL, normalizeTeamCode(code));
+}
+
+export async function signOutTeam() {
+  if (!isCloudMode) return;
+  await signOut(auth);
+}
+
+/**
+ * Memanggil callback dengan user tim, atau null kalau belum login.
+ * Sesi anonim lama (versi sebelum ada login) otomatis dikeluarkan.
+ */
 export function subscribeAuth(callback) {
   if (!isCloudMode) {
     callback({ uid: 'local-squad-user', isLocal: true });
     return () => {};
   }
-
-  const initAuth = async () => {
-    try {
-      if (
-        typeof globalThis.__initial_auth_token !== 'undefined' &&
-        globalThis.__initial_auth_token
-      ) {
-        await signInWithCustomToken(auth, globalThis.__initial_auth_token);
-      } else {
-        await signInAnonymously(auth);
-      }
-    } catch (err) {
-      console.error('Auth error:', err);
+  return onAuthStateChanged(auth, (currentUser) => {
+    if (currentUser?.isAnonymous) {
+      signOut(auth).catch(() => {});
+      callback(null);
+      return;
     }
-  };
-  initAuth();
-  return onAuthStateChanged(auth, callback);
+    callback(currentUser || null);
+  });
 }
 
 export function subscribeMarkasData(

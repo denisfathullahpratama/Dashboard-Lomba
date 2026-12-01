@@ -558,7 +558,7 @@ export function ProfilTimView({
                       type="checkbox"
                       checked={newFieldMono}
                       onChange={(e) => setNewFieldMono(e.target.checked)}
-                      className="accent-[#0a84ff] w-4 h-4"
+                      className="accent-accent-600 w-4 h-4"
                     />
                     Berisi angka/ID
                   </label>

@@ -2,9 +2,181 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Token warna: gelap (default) dan terang. Diganti lewat <html data-theme="light|dark">. */
+:root {
+  --c-page: 0 0 0;
+  --c-canvas: 28 28 30;
+  --c-surface: 44 44 46;
+  --c-surface-soft: 35 35 37;
+  --c-surface-strong: 58 58 60;
+  --c-line: 56 56 58;
+  --c-line-soft: 44 44 46;
+  --c-line-strong: 72 72 74;
+  --c-ink: 245 245 247;
+  --c-ink-hover: 255 255 255;
+  --c-body: 210 210 215;
+  --c-subtle: 161 161 166;
+  --c-faint: 152 152 157;
+  --c-ghost: 142 142 147;
+  --c-on-accent: 28 28 30;
+  --c-accent-50: 39 44 49;
+  --c-accent-100: 46 55 62;
+  --c-accent-200: 60 76 86;
+  --c-accent-300: 79 104 119;
+  --c-accent-400: 134 187 216;
+  --c-accent-500: 151 197 221;
+  --c-accent-600: 134 187 216;
+  --c-accent-700: 149 195 221;
+  --c-accent-800: 170 207 228;
+  --c-accent-900: 192 220 235;
+  --c-success-50: 39 43 40;
+  --c-success-100: 47 54 47;
+  --c-success-200: 62 74 59;
+  --c-success-300: 82 101 77;
+  --c-success-400: 141 181 128;
+  --c-success-500: 157 191 146;
+  --c-success-600: 141 181 128;
+  --c-success-700: 155 190 143;
+  --c-success-800: 175 203 166;
+  --c-success-900: 196 217 189;
+  --c-warn-50: 48 43 36;
+  --c-warn-100: 63 54 40;
+  --c-warn-200: 89 74 48;
+  --c-warn-300: 126 101 59;
+  --c-warn-400: 232 180 90;
+  --c-warn-500: 235 190 113;
+  --c-warn-600: 232 180 90;
+  --c-warn-700: 235 189 110;
+  --c-warn-800: 239 202 140;
+  --c-warn-900: 243 216 169;
+  --c-danger-50: 48 37 35;
+  --c-danger-100: 61 44 38;
+  --c-danger-200: 87 56 45;
+  --c-danger-300: 122 73 54;
+  --c-danger-400: 224 122 79;
+  --c-danger-500: 228 141 104;
+  --c-danger-600: 224 122 79;
+  --c-danger-700: 228 138 100;
+  --c-danger-800: 233 162 132;
+  --c-danger-900: 239 186 163;
+  --c-mist-50: 39 44 44;
+  --c-mist-100: 47 55 54;
+  --c-mist-200: 61 75 73;
+  --c-mist-300: 81 103 98;
+  --c-mist-400: 138 184 172;
+  --c-mist-500: 154 194 184;
+  --c-mist-600: 138 184 172;
+  --c-mist-700: 152 193 182;
+  --c-mist-800: 173 205 197;
+  --c-mist-900: 194 218 212;
+  --c-neutral-50: 39 39 42;
+  --c-neutral-100: 47 47 50;
+  --c-neutral-200: 62 62 65;
+  --c-neutral-300: 83 83 86;
+  --c-neutral-400: 142 142 147;
+  --c-neutral-500: 158 158 162;
+  --c-neutral-600: 142 142 147;
+  --c-neutral-700: 156 156 160;
+  --c-neutral-800: 176 176 179;
+  --c-neutral-900: 196 196 199;
+  --shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px 0 rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 16px 48px -8px rgba(0, 0, 0, 0.6);
+  --shadow-2xl: 0 24px 60px -8px rgba(0, 0, 0, 0.7);
+  --scrollbar: #48484a;
+  --scrollbar-hover: #636366;
+  --dots: rgba(255, 255, 255, 0.05);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --c-page: 245 245 247;
+  --c-canvas: 255 255 255;
+  --c-surface: 242 242 244;
+  --c-surface-soft: 248 248 250;
+  --c-surface-strong: 229 229 234;
+  --c-line: 229 229 234;
+  --c-line-soft: 239 239 242;
+  --c-line-strong: 209 209 214;
+  --c-ink: 29 29 31;
+  --c-ink-hover: 0 0 0;
+  --c-body: 58 58 60;
+  --c-subtle: 81 81 86;
+  --c-faint: 99 99 104;
+  --c-ghost: 142 142 147;
+  --c-on-accent: 255 255 255;
+  --c-accent-50: 236 244 248;
+  --c-accent-100: 222 236 243;
+  --c-accent-200: 193 219 233;
+  --c-accent-300: 148 193 218;
+  --c-accent-400: 17 117 172;
+  --c-accent-500: 15 105 155;
+  --c-accent-600: 17 117 172;
+  --c-accent-700: 13 91 133;
+  --c-accent-800: 10 73 106;
+  --c-accent-900: 8 56 82;
+  --c-success-50: 240 244 239;
+  --c-success-100: 229 237 227;
+  --c-success-200: 207 221 202;
+  --c-success-300: 172 196 164;
+  --c-success-400: 70 123 53;
+  --c-success-500: 63 111 48;
+  --c-success-600: 70 123 53;
+  --c-success-700: 55 96 42;
+  --c-success-800: 44 77 34;
+  --c-success-900: 34 60 26;
+  --c-warn-50: 247 243 235;
+  --c-warn-100: 241 233 220;
+  --c-warn-200: 229 214 190;
+  --c-warn-300: 210 185 142;
+  --c-warn-400: 154 99 4;
+  --c-warn-500: 139 89 4;
+  --c-warn-600: 154 99 4;
+  --c-warn-700: 120 77 3;
+  --c-warn-800: 96 62 2;
+  --c-warn-900: 74 48 2;
+  --c-danger-50: 250 240 236;
+  --c-danger-100: 246 229 222;
+  --c-danger-200: 239 207 193;
+  --c-danger-300: 228 171 148;
+  --c-danger-400: 194 69 17;
+  --c-danger-500: 175 62 15;
+  --c-danger-600: 194 69 17;
+  --c-danger-700: 152 54 13;
+  --c-danger-800: 122 43 10;
+  --c-danger-900: 94 33 8;
+  --c-mist-50: 239 244 243;
+  --c-mist-100: 228 236 234;
+  --c-mist-200: 204 220 216;
+  --c-mist-300: 167 195 188;
+  --c-mist-400: 60 122 106;
+  --c-mist-500: 54 110 95;
+  --c-mist-600: 60 122 106;
+  --c-mist-700: 46 95 82;
+  --c-mist-800: 37 76 66;
+  --c-mist-900: 29 59 51;
+  --c-neutral-50: 243 243 244;
+  --c-neutral-100: 235 235 235;
+  --c-neutral-200: 217 217 219;
+  --c-neutral-300: 190 190 192;
+  --c-neutral-400: 110 110 115;
+  --c-neutral-500: 99 99 104;
+  --c-neutral-600: 110 110 115;
+  --c-neutral-700: 86 86 90;
+  --c-neutral-800: 69 69 72;
+  --c-neutral-900: 53 53 56;
+  --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 16px 0 rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 16px 48px -8px rgba(0, 0, 0, 0.18);
+  --shadow-2xl: 0 24px 60px -8px rgba(0, 0, 0, 0.22);
+  --scrollbar: #d1d1d6;
+  --scrollbar-hover: #aeaeb2;
+  --dots: rgba(0, 0, 0, 0.05);
+  color-scheme: light;
+}
+
 @layer base {
   html {
-    color-scheme: dark;
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
     font-feature-settings: 'ss03', 'cv11';
     letter-spacing: -0.006em;
@@ -20,22 +192,22 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #48484a;
+    background: var(--scrollbar);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #636366;
+    background: var(--scrollbar-hover);
   }
 }
 
-/* Latar hitam ala Apple (mode gelap) */
+/* Latar halaman: hitam di mode gelap, abu terang di mode terang */
 .bg-tactical-grid {
-  background-color: #000000;
+  background-color: rgb(var(--c-page));
 }
 
 /* Bidang chat WA: titik halus */
 .bg-dossier-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-image: radial-gradient(var(--dots) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -71,3 +243,11 @@
   opacity: 1;
   transition: 0s;
 }
+
+/* Pratinjau chat WhatsApp mengikuti tema */
+.wa-chat { background-color: #0b141a; }
+.wa-bubble { background-color: #005c4b; color: #e9edef; }
+.wa-meta { color: #8696a0; }
+:root[data-theme="light"] .wa-chat { background-color: #efeae2; }
+:root[data-theme="light"] .wa-bubble { background-color: #d9fdd3; color: #111b21; }
+:root[data-theme="light"] .wa-meta { color: #667781; }

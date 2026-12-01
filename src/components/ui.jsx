@@ -1,6 +1,6 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
+import { Moon, Sun, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
 /**
@@ -118,7 +118,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-6"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-6"
         >
           <motion.div
             role="dialog"
@@ -175,7 +175,7 @@ export function AlertDialog({ open, onCancel, onConfirm, title, message, confirm
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onCancel}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-6"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-6"
         >
           <motion.div
             role="alertdialog"
@@ -217,5 +217,55 @@ export function AlertDialog({ open, onCancel, onConfirm, title, message, confirm
       )}
     </AnimatePresence>,
     document.body
+  );
+}
+
+const THEME_KEY = 'markas-theme';
+
+function readTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+}
+
+/** Tombol ganti mode terang/gelap. Pilihan disimpan di browser. */
+export function ThemeToggle({ className = '' }) {
+  const [theme, setTheme] = useState(readTheme);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f5f7' : '#000000');
+  }, [theme]);
+
+  const toggle = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      /* penyimpanan browser diblokir: tema tetap berganti untuk sesi ini */
+    }
+    setTheme(next);
+  };
+
+  const isLight = theme === 'light';
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={isLight ? 'Ganti ke mode gelap' : 'Ganti ke mode terang'}
+      title={isLight ? 'Mode gelap' : 'Mode terang'}
+      className={`relative inline-flex items-center justify-center w-9 h-9 rounded-full text-subtle hover:text-ink hover:bg-surface transition-colors ${className}`}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={theme}
+          initial={{ opacity: 0, rotate: -60, scale: 0.6 }}
+          animate={{ opacity: 1, rotate: 0, scale: 1 }}
+          exit={{ opacity: 0, rotate: 60, scale: 0.6 }}
+          transition={{ duration: 0.2 }}
+          className="inline-flex"
+        >
+          {isLight ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
+        </motion.span>
+      </AnimatePresence>
+    </button>
   );
 }
