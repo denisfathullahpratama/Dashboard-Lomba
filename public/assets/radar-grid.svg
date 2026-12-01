@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
-  <circle cx="120" cy="120" r="108" stroke="#D5D2C8" stroke-width="1.2" stroke-dasharray="4 6" />
-  <circle cx="120" cy="120" r="78" stroke="#DFDDD4" stroke-width="1.2" />
-  <circle cx="120" cy="120" r="48" stroke="#65A30D" stroke-width="1.2" stroke-opacity="0.35" />
-  <circle cx="120" cy="120" r="18" stroke="#65A30D" stroke-width="1.5" stroke-opacity="0.5" />
-  <path d="M120 8V232M8 120H232" stroke="#E6E4DC" stroke-width="1" />
-  <path d="M120 120L202 52" stroke="#65A30D" stroke-width="2" stroke-opacity="0.5" stroke-linecap="round" />
-  <circle cx="164" cy="83" r="4.5" fill="#65A30D" />
+  <circle cx="120" cy="120" r="108" stroke="#dcd9d3" stroke-width="1.2" stroke-dasharray="4 6" />
+  <circle cx="120" cy="120" r="78" stroke="#e5e3df" stroke-width="1.2" />
+  <circle cx="120" cy="120" r="48" stroke="#8f80e6" stroke-width="1.2" stroke-opacity="0.35" />
+  <circle cx="120" cy="120" r="18" stroke="#8f80e6" stroke-width="1.5" stroke-opacity="0.5" />
+  <path d="M120 8V232M8 120H232" stroke="#ede9e4" stroke-width="1" />
+  <path d="M120 120L202 52" stroke="#8f80e6" stroke-width="2" stroke-opacity="0.5" stroke-linecap="round" />
+  <circle cx="164" cy="83" r="4.5" fill="#8f80e6" />
   <circle cx="78" cy="152" r="3.5" fill="#D97706" />
   <circle cx="152" cy="168" r="3.5" fill="#2563EB" />
 </svg>

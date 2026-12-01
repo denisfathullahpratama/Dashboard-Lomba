@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
+  ChevronLeft,
   Trash2,
   UserCheck,
   Users,
@@ -26,7 +27,8 @@ import {
   DEFAULT_TEAM_NAME,
   INITIAL_BIODATA_FIELDS,
   MAX_SYSTEM_FILE_SIZE_BYTES,
-  TEAM_MEMBERS
+  TEAM_MEMBERS,
+  getMemberBadgeMeta
 } from '../lib/constants';
 import {
   deleteLargeFileFromIDB,
@@ -48,6 +50,7 @@ import {
 } from '../lib/utils';
 import { LineupSelectorPanel } from './LineupSelectorPanel';
 import { TactileButton } from './TactileButton';
+import { Dialog, FieldRow, Panel, fieldInputClass } from './ui';
 import { GuidebookFindings, GuidebookRequirementSource } from './GuidebookFindings';
 
 export function CompetitionDetailView({
@@ -456,127 +459,130 @@ ${lines.join('\n\n')}`;
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <TactileButton variant="secondary" onClick={onBack}>
-          <ArrowLeft className="w-4 h-4" />
-          <span>Kembali ke Radar Lomba</span>
-        </TactileButton>
+  const detailDays = calculateDaysLeft(competition.deadline);
+  const deadlineDate = (() => {
+    const d = new Date(competition.deadline);
+    return Number.isNaN(d.getTime())
+      ? competition.deadline
+      : new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  })();
+  const hasGuidebookLink = competition.link_guidebook && competition.link_guidebook !== '-';
+  const hasSubmitLink = competition.link_submit && competition.link_submit !== '-';
 
+  return (
+    <div className="space-y-10">
+      {/* BAR ATAS: kembali, status, hapus */}
+      <div className="flex flex-wrap items-center justify-between gap-3 -mt-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1 min-h-[44px] -ml-1 text-[15px] text-accent-700 hover:text-accent-800"
+        >
+          <ChevronLeft className="w-5 h-5" />
+          Radar
+        </button>
         <div className="flex items-center gap-2">
+          <label htmlFor="detail-status" className="sr-only">
+            Status lomba
+          </label>
           <select
+            id="detail-status"
             value={competition.status}
             onChange={(e) => handleStatusChange(e.target.value)}
-            className="px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD9CE] font-metric text-xs font-bold text-[#111318] focus:outline-none focus:border-[#111318] shadow-sm"
+            className="min-h-[40px] pl-4 pr-9 rounded-full bg-surface text-sm text-ink border-0 outline-none focus:ring-2 focus:ring-accent-200 cursor-pointer"
           >
-            <option value="Riset">Status: Riset</option>
-            <option value="Proses">Status: Proses</option>
-            <option value="QC">Status: QC Akhir</option>
-            <option value="Submitted">Status: Submitted</option>
+            <option value="Riset">Riset</option>
+            <option value="Proses">Proses</option>
+            <option value="QC">QC akhir</option>
+            <option value="Submitted">Submitted</option>
           </select>
-
-          <TactileButton
-            variant="danger"
+          <button
+            type="button"
             onClick={() => onRequestDelete(competition.id)}
-            title="Hapus Lomba"
-            className="!p-2.5"
+            aria-label="Hapus lomba"
+            title="Hapus lomba"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface text-rose-700 hover:bg-surface-strong transition"
           >
             <Trash2 className="w-4 h-4" />
-          </TactileButton>
+          </button>
         </div>
       </div>
 
-      {/* PANEL DOSSIER LOMBA */}
-      <div className="bg-white border border-[#E4E2DA] rounded-3xl p-6 shadow-sm space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span
-                className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg border ${badge.className}`}
-              >
-                {competition.deadline ? `${badge.label} (${competition.deadline})` : 'Deadline belum ditetapkan'}
-              </span>
-              <span className="font-metric text-xs px-2.5 py-1 rounded-lg bg-[#F3F1EA] text-[#111318] border border-[#E4E2DA] font-semibold">
-                PIC: {competition.pic}
-              </span>
-              <span className="text-xs px-2.5 py-1 rounded-lg bg-[#F3F1EA] text-[#525866] border border-[#E4E2DA] font-medium">
-                Tim: {competition.nama_tim || DEFAULT_TEAM_NAME}
-              </span>
-            </div>
-
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111318] leading-tight">
-              {competition.nama_lomba}
-            </h2>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-xl bg-lime-100 border border-lime-300 text-xs">
-                <UserCheck className="w-4 h-4 text-lime-800 shrink-0" />
-                <span className="font-metric font-bold text-lime-900">
-                  Lineup ({activeRoster.length}/{maxMembers}):
-                </span>
-                <span className="font-bold text-[#111318]">
-                  {activeRoster.join(', ')}
-                </span>
-              </div>
-
-              <TactileButton
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowLineupEditor(!showLineupEditor)}
-              >
-                <Users className="w-3.5 h-3.5 text-lime-700" />
-                <span>{showLineupEditor ? 'Tutup Lineup' : 'Atur Lineup Tim'}</span>
-              </TactileButton>
-
-              <TactileButton
-                variant="secondary"
-                size="sm"
-                onClick={handleCopyRosterBiodata}
-                className={copiedRosterBio ? '!border-emerald-500 !text-emerald-700 !bg-emerald-50' : ''}
-              >
-                {copiedRosterBio ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Biodata Lineup Tersalin!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>Copy Biodata ({activeRoster.length} Org)</span>
-                  </>
-                )}
-              </TactileButton>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {competition.link_guidebook && competition.link_guidebook !== '-' && (
-              <a
-                href={competition.link_guidebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#F3F1EA] text-[#111318] text-xs font-semibold border border-[#DCD9CE] shadow-sm transition"
-              >
-                <FileText className="w-4 h-4 text-lime-700" />
-                <span>Buka Guidebook</span>
-                <ExternalLink className="w-3.5 h-3.5 text-[#7C8290]" />
-              </a>
-            )}
-            {competition.link_submit && competition.link_submit !== '-' && (
+      {/* JUDUL */}
+      <header className="space-y-4">
+        <p className={`text-sm font-semibold ${detailDays <= 3 ? 'text-rose-700' : 'text-accent-700'}`}>
+          {competition.deadline ? `${badge.label} · ${deadlineDate}` : 'Deadline belum ditetapkan'}
+        </p>
+        <h1 className="font-display text-[34px] sm:text-[48px] font-semibold text-ink leading-[1.05] max-w-4xl">
+          {competition.nama_lomba}
+        </h1>
+        <p className="text-[17px] text-subtle">
+          PIC <span className="text-ink">{competition.pic}</span> · Tim{' '}
+          <span className="text-ink">{competition.nama_tim || DEFAULT_TEAM_NAME}</span>
+        </p>
+        {(hasSubmitLink || hasGuidebookLink) && (
+          <div className="flex flex-wrap gap-2.5 pt-2">
+            {hasSubmitLink && (
               <a
                 href={competition.link_submit}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#111318] hover:bg-[#1E222B] text-white text-xs font-bold shadow-sm transition"
+                className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 rounded-full bg-accent-600 hover:bg-accent-500 text-on-accent text-sm transition active:scale-95"
               >
-                <Send className="w-4 h-4 text-[#C8F558]" />
-                <span>Portal Submit Lomba</span>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-300" />
+                <Send className="w-4 h-4" />
+                Buka portal submit
+              </a>
+            )}
+            {hasGuidebookLink && (
+              <a
+                href={competition.link_guidebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[40px] px-5 rounded-full border border-accent-600/70 text-accent-700 text-sm hover:bg-surface transition active:scale-95"
+              >
+                <FileText className="w-4 h-4" />
+                Guidebook
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
           </div>
-        </div>
+        )}
+      </header>
+
+      <div className="space-y-6">
+        {/* LINEUP */}
+        <Panel className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex -space-x-2 shrink-0">
+            {activeRoster.map((m) => {
+              const meta = getMemberBadgeMeta(m, membersProfile[m], Math.max(0, teamMembers.indexOf(m)));
+              return (
+                <span
+                  key={m}
+                  title={m}
+                  className={`w-10 h-10 rounded-full border-2 border-canvas flex items-center justify-center text-sm font-semibold ${meta.bgClass}`}
+                >
+                  {m[0]?.toUpperCase()}
+                </span>
+              );
+            })}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-ink">
+              Lineup {activeRoster.length} dari {maxMembers} orang
+            </p>
+            <p className="text-sm text-faint truncate">{activeRoster.join(', ')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <TactileButton variant="ghost" size="sm" onClick={handleCopyRosterBiodata}>
+              {copiedRosterBio ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span>{copiedRosterBio ? 'Tersalin' : 'Salin biodata'}</span>
+            </TactileButton>
+            <TactileButton variant="secondary" size="sm" onClick={() => setShowLineupEditor(!showLineupEditor)}>
+              <Users className="w-4 h-4" />
+              <span>{showLineupEditor ? 'Tutup' : 'Atur lineup'}</span>
+            </TactileButton>
+          </div>
+        </Panel>
 
         <AnimatePresence>
           {showLineupEditor && (
@@ -628,7 +634,7 @@ ${lines.join('\n\n')}`;
 
         {competition.guidebookFiles?.length > 0 && (
           <section className="space-y-2">
-            <h3 className="text-sm font-bold text-[#111318]">Lampiran guidebook</h3>
+            <h3 className="text-sm font-bold text-ink">Lampiran guidebook</h3>
             <ul className="flex flex-wrap gap-2">
               {competition.guidebookFiles.map(({ fileId, fileName }) => (
                 <li key={fileId} className="min-w-0">
@@ -638,22 +644,19 @@ ${lines.join('\n\n')}`;
                     onClick={() => onOpenPreview(fileId, fileName)}
                     className="!whitespace-normal text-left"
                   >
-                    <FileText className="w-4 h-4 shrink-0 text-lime-700" />
+                    <FileText className="w-4 h-4 shrink-0 text-accent-700" />
                     <span className="break-all">{fileName}</span>
                   </TactileButton>
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-[#525866]">File tersedia di browser tempat lomba disimpan.</p>
+            <p className="text-xs text-subtle">File tersedia di browser tempat lomba disimpan.</p>
           </section>
         )}
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF9F6] border border-[#E4E2DA]">
-          <div className="flex items-center gap-2 font-metric text-[11px] font-bold uppercase tracking-[0.12em] text-lime-800 mb-2">
-            <Info className="w-4 h-4" />
-            <span>Bedah Aturan Teknis Guidebook</span>
-          </div>
-          <p className="text-sm text-[#374151] whitespace-pre-line leading-relaxed">
+        <div className="p-5 sm:p-6 rounded-2xl bg-canvas">
+          <h2 className="font-display text-xl font-semibold text-ink mb-3">Aturan teknis</h2>
+          <p className="text-[15px] text-body whitespace-pre-line leading-[1.6]">
             {competition.ringkasan_aturan}
           </p>
         </div>
@@ -663,13 +666,13 @@ ${lines.join('\n\n')}`;
       {/* HEADER SECTION BERKAS */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-[#111318]">
-            Rincian Berkas Wajib ({activeRoster.length} Peserta Lineup)
-          </h3>
-          <p className="text-xs text-[#525866] mt-0.5">
-            Berkas <strong className="text-blue-700">Per Tim</strong> memakai 1 slot tunggal, sedangkan{' '}
+          <h2 className="font-display text-xl font-semibold text-ink">
+            Berkas wajib
+          </h2>
+          <p className="text-sm text-faint mt-1">
+            Berkas <strong className="text-accent-700">Per Tim</strong> memakai 1 slot tunggal, sedangkan{' '}
             <strong className="text-amber-700">Per Orang</strong> otomatis menampilkan {activeRoster.length} slot khusus untuk{' '}
-            <strong className="text-[#111318]">{activeRoster.join(', ')}</strong>.
+            <strong className="text-ink">{activeRoster.join(', ')}</strong>.
           </p>
         </div>
         <TactileButton
@@ -678,124 +681,88 @@ ${lines.join('\n\n')}`;
           onClick={() => setShowAddBerkasModal(true)}
           className="shrink-0"
         >
-          <Plus className="w-4 h-4 text-lime-700" />
-          <span>Tambah Syarat Berkas</span>
+          <Plus className="w-4 h-4" />
+          <span>Tambah berkas</span>
         </TactileButton>
       </div>
 
-      {/* MODAL TAMBAH SYARAT BERKAS */}
-      <AnimatePresence>
-        {showAddBerkasModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowAddBerkasModal(false)}
-            className="fixed inset-0 z-50 bg-[#111318]/45 backdrop-blur-sm flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white border border-[#E4E2DA] rounded-3xl max-w-lg w-full p-6 shadow-2xl"
+      {/* DIALOG TAMBAH BERKAS */}
+      <Dialog
+        open={showAddBerkasModal}
+        onClose={() => setShowAddBerkasModal(false)}
+        as="form"
+        onSubmit={handleAddCustomBerkas}
+        title="Tambah berkas"
+        description="Salin nama file persis seperti yang diminta guidebook."
+        footer={
+          <>
+            <TactileButton variant="ghost" onClick={() => setShowAddBerkasModal(false)}>
+              Batal
+            </TactileButton>
+            <TactileButton type="submit" variant="primary">
+              Simpan berkas
+            </TactileButton>
+          </>
+        }
+      >
+        <Panel className="bg-surface divide-y divide-line-strong/50 overflow-hidden">
+          <FieldRow label="Nama berkas" htmlFor="nb-nama">
+            <input
+              id="nb-nama"
+              type="text"
+              required
+              autoFocus
+              placeholder="Full paper, pitch deck…"
+              value={newBerkasForm.nama_berkas}
+              onChange={(e) => setNewBerkasForm({ ...newBerkasForm, nama_berkas: e.target.value })}
+              className={fieldInputClass}
+            />
+          </FieldRow>
+          <FieldRow label="Nama file" htmlFor="nb-format">
+            <input
+              id="nb-format"
+              type="text"
+              required
+              placeholder="PitchDeck_OkChamp_UNESA.pdf"
+              value={newBerkasForm.format_penamaan}
+              onChange={(e) => setNewBerkasForm({ ...newBerkasForm, format_penamaan: e.target.value })}
+              className={`${fieldInputClass} font-code text-[14px]`}
+            />
+          </FieldRow>
+          <FieldRow label="Jenis" htmlFor="nb-tipe">
+            <select
+              id="nb-tipe"
+              value={newBerkasForm.tipe}
+              onChange={(e) => setNewBerkasForm({ ...newBerkasForm, tipe: e.target.value })}
+              className={`${fieldInputClass} cursor-pointer`}
             >
-              <div className="flex items-center justify-between mb-4">
-                <h4 className="font-display text-lg font-bold text-[#111318]">
-                  Tambah Syarat Berkas Lomba
-                </h4>
-                <button
-                  onClick={() => setShowAddBerkasModal(false)}
-                  className="text-[#646A78] hover:text-[#111318]"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <form onSubmit={handleAddCustomBerkas} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#374151] mb-1">
-                    Nama Berkas / Syarat
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Contoh: Full Paper / Pitch Deck / Surat Orisinalitas"
-                    value={newBerkasForm.nama_berkas}
-                    onChange={(e) =>
-                      setNewBerkasForm({ ...newBerkasForm, nama_berkas: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#374151] mb-1">
-                    Format Penamaan Eksak (Sesuai Guidebook)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Contoh: PitchDeck_OkChamp_UNESA.pdf"
-                    value={newBerkasForm.format_penamaan}
-                    onChange={(e) =>
-                      setNewBerkasForm({ ...newBerkasForm, format_penamaan: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm font-mono text-emerald-700 focus:border-[#111318] focus:outline-none"
-                  />
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#374151] mb-1">Tipe</label>
-                    <select
-                      value={newBerkasForm.tipe}
-                      onChange={(e) => setNewBerkasForm({ ...newBerkasForm, tipe: e.target.value })}
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318]"
-                    >
-                      <option value="Karya">Karya</option>
-                      <option value="Admin">Admin</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#374151] mb-1">Sifat</label>
-                    <select
-                      value={newBerkasForm.sifat}
-                      onChange={(e) => setNewBerkasForm({ ...newBerkasForm, sifat: e.target.value })}
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318]"
-                    >
-                      <option value="Per Tim">Per Tim (1 Slot)</option>
-                      <option value="Per Orang">Per Orang ({activeRoster.length} Slot)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#374151] mb-1">
-                      Max Size
-                    </label>
-                    <input
-                      type="text"
-                      value={newBerkasForm.max_size}
-                      onChange={(e) =>
-                        setNewBerkasForm({ ...newBerkasForm, max_size: e.target.value })
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] font-mono text-sm text-[#111318]"
-                    />
-                  </div>
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <TactileButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setShowAddBerkasModal(false)}
-                  >
-                    Batal
-                  </TactileButton>
-                  <TactileButton type="submit" variant="primary" size="sm">
-                    Simpan Syarat
-                  </TactileButton>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <option value="Karya">Karya</option>
+              <option value="Admin">Administrasi</option>
+            </select>
+          </FieldRow>
+          <FieldRow label="Pengumpulan" htmlFor="nb-sifat">
+            <select
+              id="nb-sifat"
+              value={newBerkasForm.sifat}
+              onChange={(e) => setNewBerkasForm({ ...newBerkasForm, sifat: e.target.value })}
+              className={`${fieldInputClass} cursor-pointer`}
+            >
+              <option value="Per Tim">Satu file untuk tim</option>
+              <option value="Per Orang">Satu file per anggota ({activeRoster.length})</option>
+            </select>
+          </FieldRow>
+          <FieldRow label="Ukuran maks." htmlFor="nb-size">
+            <input
+              id="nb-size"
+              type="text"
+              placeholder="5 MB"
+              value={newBerkasForm.max_size}
+              onChange={(e) => setNewBerkasForm({ ...newBerkasForm, max_size: e.target.value })}
+              className={`${fieldInputClass} tabular-nums`}
+            />
+          </FieldRow>
+        </Panel>
+      </Dialog>
 
       {/* DAFTAR KARTU BERKAS */}
       <div className="space-y-5">
@@ -814,393 +781,282 @@ ${lines.join('\n\n')}`;
           const isOverGuidebookSize =
             teamSub && guidebookLimitBytes && teamSub.sizeBytes > guidebookLimitBytes;
 
+          const uploadedAtLabel = (iso) =>
+            iso
+              ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+              : 'baru saja';
+          const fileAccept = '.pdf,.doc,.docx,.zip,.rar,.ppt,.pptx,image/*';
+          const ghostBtn =
+            'inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[32px] px-3 rounded-full text-xs text-subtle hover:text-ink hover:bg-surface-strong transition active:scale-95';
+          const pillBtn =
+            'cursor-pointer inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[32px] px-3.5 rounded-full text-xs transition active:scale-95';
+
           return (
-            <div
+            <article
               key={berkas.id || berkasIdx}
-              className={`bg-white border rounded-2xl p-5 transition shadow-sm ${
-                isComplete ? 'border-emerald-300' : 'border-[#E4E2DA]'
-              }`}
+              className={`bg-canvas rounded-2xl overflow-hidden ${isComplete ? 'ring-1 ring-emerald-400/40' : ''}`}
             >
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#F0EEE6]">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`font-metric text-[11px] font-bold uppercase px-2 py-0.5 rounded-md border ${
-                        berkas.tipe === 'Karya'
-                          ? 'bg-blue-50 text-blue-800 border-blue-200'
-                          : 'bg-[#F3F1EA] text-[#374151] border-[#E4E2DA]'
-                      }`}
-                    >
-                      {berkas.tipe}
-                    </span>
-
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => handleToggleSifatBerkas(berkasIdx)}
-                      title="Klik untuk mengganti mode upload antara Per Tim (1 file) dan Per Orang"
-                      className={`inline-flex items-center gap-1.5 font-metric text-xs font-semibold px-2.5 py-0.5 rounded-md border transition ${
-                        isPerTim
-                          ? 'bg-lime-100 text-lime-900 border-lime-300 hover:bg-lime-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                      }`}
-                    >
-                      <ArrowLeftRight className="w-3 h-3" />
-                      <span>{berkas.sifat}</span>
-                    </motion.button>
-
-                    {berkas.max_size && (
-                      <span className="font-mono text-xs text-[#646A78]">
-                        Maks: <strong className="text-[#111318]">{berkas.max_size}</strong>
-                      </span>
-                    )}
-
-                    {isComplete ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        {isPerTim
-                          ? 'File Tim Siap'
-                          : `Lengkap (${uploadedMembers.length}/${activeRoster.length})`}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        {isPerTim
-                          ? 'Menunggu Upload Tim'
-                          : `Terkumpul ${uploadedMembers.length}/${activeRoster.length}`}
-                      </span>
-                    )}
+              {/* KEPALA KARTU */}
+              <div className="p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-faint">
+                      <span>{berkas.tipe}</span>
+                      <span aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSifatBerkas(berkasIdx)}
+                        title="Ganti mode: satu file tim atau satu file per orang"
+                        className="inline-flex items-center gap-1 text-accent-700 hover:underline"
+                      >
+                        {berkas.sifat}
+                        <ArrowLeftRight className="w-3 h-3" />
+                      </button>
+                      {berkas.max_size && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>maks. {berkas.max_size}</span>
+                        </>
+                      )}
+                    </p>
+                    <h3 className="text-[17px] font-semibold text-ink leading-snug">{berkas.nama_berkas}</h3>
                   </div>
-                  <h4 className="font-display text-base font-bold text-[#111318] mt-2">
-                    {berkas.nama_berkas}
-                  </h4>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs shrink-0 ${
+                      isComplete ? 'text-emerald-700' : 'text-amber-700'
+                    }`}
+                  >
+                    {isComplete ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+                    {isPerTim
+                      ? isComplete
+                        ? 'File tim siap'
+                        : 'Belum diunggah'
+                      : `${uploadedMembers.length} dari ${activeRoster.length} terkumpul`}
+                  </span>
                 </div>
 
-                {/* KOTAK FORMAT PENAMAAN EKSAK + COPY */}
-                <div className="flex flex-wrap items-center gap-2 bg-[#FAF9F6] border border-[#E4E2DA] px-3.5 py-2.5 rounded-xl">
-                  <div className="text-xs">
-                    <span className="font-metric text-[#7C8290] block text-[10px] uppercase font-semibold tracking-wider">
-                      Format Penamaan
-                    </span>
-                    <code className="text-emerald-800 font-mono font-semibold text-xs">
-                      {berkas.format_penamaan || 'Belum ditetapkan'}
-                    </code>
-                  </div>
-                  <TactileButton
-                    variant="secondary"
-                    size="sm"
+                {/* NAMA FILE */}
+                <div className="flex items-center gap-2 rounded-xl bg-surface pl-4 pr-1.5 min-h-[44px]">
+                  <span className="text-xs text-faint shrink-0">Nama file</span>
+                  <code className="flex-1 min-w-0 truncate font-code text-[13px] text-body">
+                    {berkas.format_penamaan || 'Belum ditetapkan'}
+                  </code>
+                  <button
+                    type="button"
                     onClick={() => handleCopyFilename(berkas.id, berkas.format_penamaan)}
                     disabled={!berkas.format_penamaan}
-                    className="ml-2"
+                    className={`${ghostBtn} shrink-0 disabled:opacity-40`}
                   >
                     {copiedId === berkas.id ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-emerald-700">Tersalin</span>
-                      </>
+                      <Check className="w-3.5 h-3.5 text-emerald-700" />
                     ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5 text-[#525866]" />
-                        <span>Copy Nama</span>
-                      </>
+                      <Copy className="w-3.5 h-3.5" />
                     )}
-                  </TactileButton>
+                    {copiedId === berkas.id ? 'Tersalin' : 'Salin'}
+                  </button>
                 </div>
+
+                <GuidebookRequirementSource item={berkas} />
               </div>
 
-              <GuidebookRequirementSource item={berkas} />
               {isPerTim ? (
-                <div className="mt-4">
+                /* SATU FILE UNTUK SELURUH TIM */
+                <div className="border-t border-line/70 px-5 sm:px-6 py-4">
                   {hasFileEntry(teamSub) ? (
-                    <div
-                      className={`p-4 rounded-xl border ${
-                        isOverGuidebookSize
-                          ? 'bg-rose-50/70 border-rose-200'
-                          : 'bg-emerald-50/60 border-emerald-200'
-                      }`}
-                    >
-                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div className="flex items-start gap-3.5">
-                          <div className="w-12 h-12 rounded-xl bg-white border border-[#DCD9CE] flex items-center justify-center shrink-0">
-                            <FileText className="w-6 h-6 text-emerald-700" />
-                          </div>
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-bold text-[#111318] break-all">
-                                {teamSub.fileName}
-                              </span>
-                              <span
-                                className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-                                  isOverGuidebookSize
-                                    ? 'bg-rose-100 text-rose-800 border-rose-300'
-                                    : 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                }`}
-                              >
-                                {formatBytesToMB(teamSub.sizeBytes)}{' '}
-                                {guidebookLimitBytes && (isOverGuidebookSize
-                                  ? `(Melebihi ${berkas.max_size}!)`
-                                  : `(≤ ${berkas.max_size})`)}
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-[#525866]">
-                              Diunggah oleh{' '}
-                              <strong className="text-[#111318]">
-                                {teamSub.uploadedBy || competition.pic}
-                              </strong>{' '}
-                              •{' '}
-                              <span className="font-mono">
-                                {teamSub.uploadedAt
-                                  ? new Date(teamSub.uploadedAt).toLocaleString('id-ID', {
-                                      day: '2-digit',
-                                      month: 'short',
-                                      hour: '2-digit',
-                                      minute: '2-digit'
-                                    })
-                                  : 'Baru saja'}
-                              </span>
-                            </p>
-
-                            <p className="text-[11px] text-emerald-800 font-mono">
-                              Output Auto-Rename: {berkas.format_penamaan}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <TactileButton
-                            variant="secondary"
-                            size="sm"
-                            onClick={() =>
-                              onOpenPreview(teamSub.fileId, `${berkas.nama_berkas} (File Tim)`)
-                            }
-                          >
-                            <Eye className="w-3.5 h-3.5 text-[#111318]" />
-                            <span>Preview</span>
-                          </TactileButton>
-
-                          <TactileButton
-                            variant="emerald"
-                            size="sm"
-                            onClick={() => handleDownloadTeamFileAutoRename(berkas)}
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Download (Auto-Rename)</span>
-                          </TactileButton>
-
-                          <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#F3F1EA] text-xs font-semibold text-[#111318] border border-[#DCD9CE] shadow-sm transition active:scale-95">
-                            {uploadingKey === `team-${berkasIdx}` ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Upload className="w-3.5 h-3.5 text-amber-600" />
-                            )}
-                            <span>Ganti File</span>
-                            <input
-                              type="file"
-                              accept=".pdf,.doc,.docx,.zip,.rar,.ppt,.pptx,image/*"
-                              className="hidden"
-                              onChange={(e) => {
-                                if (e.target.files?.[0]) {
-                                  handleTeamFileUpload(berkasIdx, e.target.files[0]);
-                                  e.target.value = '';
-                                }
-                              }}
-                            />
-                          </label>
-
-                          <TactileButton
-                            variant="danger"
-                            size="sm"
-                            onClick={() => handleRemoveTeamFile(berkasIdx)}
-                            title="Hapus Berkas Tim"
-                            className="!p-2"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </TactileButton>
-                        </div>
+                    <div className="flex flex-col md:flex-row md:items-center gap-4">
+                      <span
+                        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                          isOverGuidebookSize ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'
+                        }`}
+                      >
+                        <FileText className="w-5 h-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[15px] text-ink truncate">{teamSub.fileName}</p>
+                        <p className="text-xs text-faint mt-0.5">
+                          <span className={isOverGuidebookSize ? 'text-rose-700' : ''}>
+                            {formatBytesToMB(teamSub.sizeBytes)}
+                            {guidebookLimitBytes && isOverGuidebookSize ? ` · melebihi ${berkas.max_size}` : ''}
+                          </span>
+                          {' · '}
+                          {teamSub.uploadedBy || competition.pic}, {uploadedAtLabel(teamSub.uploadedAt)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onOpenPreview(teamSub.fileId, `${berkas.nama_berkas} (File Tim)`)}
+                          className={ghostBtn}
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          Lihat
+                        </button>
+                        <label className={`${ghostBtn} cursor-pointer`}>
+                          {uploadingKey === `team-${berkasIdx}` ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          Ganti
+                          <input
+                            type="file"
+                            accept={fileAccept}
+                            className="hidden"
+                            onChange={(e) => {
+                              if (e.target.files?.[0]) {
+                                handleTeamFileUpload(berkasIdx, e.target.files[0]);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveTeamFile(berkasIdx)}
+                          aria-label="Hapus file tim"
+                          className={`${ghostBtn} hover:!text-rose-700`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadTeamFileAutoRename(berkas)}
+                          className={`${pillBtn} bg-accent-600 hover:bg-accent-500 text-on-accent ml-1`}
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Unduh dengan nama benar
+                        </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-xl border-2 border-dashed border-[#DCD9CE] hover:border-[#111318]/45 bg-[#FAF9F6] p-6 transition">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div className="flex items-start gap-3.5">
-                          <div className="w-11 h-11 rounded-xl bg-lime-100 border border-lime-300 flex items-center justify-center text-lime-800 shrink-0">
-                            <Upload className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h5 className="font-display text-sm font-bold text-[#111318]">
-                              Slot Upload Tunggal Tim (1 File Mewakili Seluruh Tim)
-                            </h5>
-                            <p className="text-xs text-[#525866] mt-0.5">
-                              Mendukung PDF, DOCX, ZIP, PPTX, PNG, JPG •{' '}
-                              <span className="font-mono text-emerald-800 font-semibold">
-                                Maks 50 MB / file
-                              </span>
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                          <div className="flex items-center gap-1.5 text-xs text-[#525866] bg-white border border-[#DCD9CE] px-2.5 py-2 rounded-xl">
-                            <span>Pengunggah:</span>
-                            <select
-                              value={teamUploaderActor}
-                              onChange={(e) => setTeamUploaderActor(e.target.value)}
-                              className="bg-transparent text-[#111318] font-semibold focus:outline-none"
-                            >
-                              {activeRoster.map((m) => (
-                                <option key={m} value={m}>
-                                  {m}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#111318] hover:bg-[#1E222B] text-white text-xs font-bold shadow-sm transition active:scale-95">
-                            {uploadingKey === `team-${berkasIdx}` ? (
-                              <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                <span>Menyimpan File...</span>
-                              </>
-                            ) : (
-                              <>
-                                <Upload className="w-4 h-4 text-[#C8F558]" />
-                                <span>Pilih & Upload Berkas Tim</span>
-                              </>
-                            )}
-                            <input
-                              type="file"
-                              accept=".pdf,.doc,.docx,.zip,.rar,.ppt,.pptx,image/*"
-                              className="hidden"
-                              disabled={uploadingKey === `team-${berkasIdx}`}
-                              onChange={(e) => {
-                                if (e.target.files?.[0]) {
-                                  handleTeamFileUpload(berkasIdx, e.target.files[0]);
-                                  e.target.value = '';
-                                }
-                              }}
-                            />
-                          </label>
-                        </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                      <p className="flex-1 text-sm text-subtle">
+                        Satu file untuk seluruh tim. PDF, DOCX, ZIP, PPTX, atau gambar, maks. 50 MB.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <label className="inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[32px] pl-3.5 pr-2 rounded-full bg-surface text-xs text-subtle">
+                          Oleh
+                          <select
+                            value={teamUploaderActor}
+                            onChange={(e) => setTeamUploaderActor(e.target.value)}
+                            aria-label="Pengunggah"
+                            className="bg-transparent text-ink outline-none cursor-pointer"
+                          >
+                            {activeRoster.map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className={`${pillBtn} bg-accent-600 hover:bg-accent-500 text-on-accent`}>
+                          {uploadingKey === `team-${berkasIdx}` ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          {uploadingKey === `team-${berkasIdx}` ? 'Menyimpan…' : 'Unggah file tim'}
+                          <input
+                            type="file"
+                            accept={fileAccept}
+                            className="hidden"
+                            disabled={uploadingKey === `team-${berkasIdx}`}
+                            onChange={(e) => {
+                              if (e.target.files?.[0]) {
+                                handleTeamFileUpload(berkasIdx, e.target.files[0]);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
                       </div>
                     </div>
                   )}
                 </div>
               ) : (
+                /* SATU FILE PER ANGGOTA: list ala Apple */
                 <>
-                  <div
-                    className={`grid grid-cols-1 sm:grid-cols-2 ${
-                      activeRoster.length === 3
-                        ? 'lg:grid-cols-3'
-                        : activeRoster.length >= 4
-                        ? 'lg:grid-cols-4'
-                        : 'lg:grid-cols-2'
-                    } gap-3 mt-4`}
-                  >
+                  <ul className="border-t border-line/70 divide-y divide-line/70">
                     {activeRoster.map((memberName) => {
                       const sub = submissions[memberName];
+                      const has = hasFileEntry(sub);
                       const isUploadingThis = uploadingKey === `${berkasIdx}-${memberName}`;
                       const vaultHasKtm = Boolean(membersProfile[memberName]?.ktmFileId);
-
+                      const meta = getMemberBadgeMeta(
+                        memberName,
+                        membersProfile[memberName],
+                        Math.max(0, teamMembers.indexOf(memberName))
+                      );
+                      const previewTitle = `${berkas.nama_berkas} — ${memberName}`;
                       return (
-                        <div
-                          key={memberName}
-                          className={`p-3.5 rounded-xl border transition flex flex-col justify-between ${
-                            hasFileEntry(sub)
-                              ? 'bg-emerald-50/60 border-emerald-200'
-                              : 'bg-[#FAF9F6] border-[#E4E2DA]'
-                          }`}
-                        >
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="font-display text-sm font-bold text-[#111318]">
-                                {memberName}
-                              </span>
-                              {hasFileEntry(sub) ? (
-                                <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                                  {formatBytesToMB(sub.sizeBytes)}
-                                </span>
-                              ) : (
-                                <span className="font-mono text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#EFECE4] text-[#646A78]">
-                                  KOSONG
-                                </span>
-                              )}
-                            </div>
-
-                            {hasFileEntry(sub) ? (
-                              <div className="space-y-2">
-                                {sub.thumbUrl ? (
-                                  <img
-                                    src={sub.thumbUrl}
-                                    alt={`Bukti ${memberName}`}
-                                    onClick={() =>
-                                      onOpenPreview(
-                                        sub.fileId,
-                                        `${berkas.nama_berkas} — ${memberName}`
-                                      )
-                                    }
-                                    className="w-full h-24 object-cover rounded-lg border border-[#DCD9CE] cursor-pointer hover:opacity-90"
-                                  />
-                                ) : (
-                                  <div
-                                    onClick={() =>
-                                      onOpenPreview(
-                                        sub.fileId,
-                                        `${berkas.nama_berkas} — ${memberName}`
-                                      )
-                                    }
-                                    className="w-full h-24 rounded-lg bg-white border border-[#DCD9CE] flex flex-col items-center justify-center p-2 text-center cursor-pointer hover:border-[#111318]/40"
-                                  >
-                                    <FileText className="w-6 h-6 text-rose-600 mb-1" />
-                                    <span className="text-[11px] text-[#374151] line-clamp-2">
-                                      {sub.fileName}
-                                    </span>
-                                  </div>
-                                )}
-                                <div className="flex items-center justify-between text-[11px] text-[#525866]">
-                                  <span className="truncate max-w-[115px] font-mono">
-                                    {sub.fileName}
-                                  </span>
-                                  <div className="flex items-center gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        onOpenPreview(
-                                          sub.fileId,
-                                          `${berkas.nama_berkas} — ${memberName}`
-                                        )
-                                      }
-                                      className="text-[#111318] hover:underline font-semibold"
-                                    >
-                                      Lihat
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleRemoveMemberSubmission(berkasIdx, memberName)
-                                      }
-                                      className="text-rose-600 hover:underline font-semibold"
-                                    >
-                                      Hapus
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
+                        <li key={memberName} className="flex flex-col sm:flex-row sm:items-center gap-3 px-5 sm:px-6 py-3.5">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            {has && sub.thumbUrl ? (
+                              <button
+                                type="button"
+                                onClick={() => onOpenPreview(sub.fileId, previewTitle)}
+                                aria-label={`Lihat file ${memberName}`}
+                                className="shrink-0"
+                              >
+                                <img src={sub.thumbUrl} alt="" className="w-10 h-10 rounded-lg object-cover" />
+                              </button>
                             ) : (
-                              <p className="text-xs text-[#7C8290] py-5 text-center">
-                                Belum ada file diunggah (Maks 50 MB)
-                              </p>
+                              <span
+                                aria-hidden="true"
+                                className={`w-10 h-10 rounded-full border flex items-center justify-center text-sm font-semibold shrink-0 ${meta.bgClass}`}
+                              >
+                                {memberName[0]?.toUpperCase()}
+                              </span>
                             )}
+                            <div className="min-w-0">
+                              <p className="text-[15px] text-ink">{memberName}</p>
+                              <p className={`text-xs truncate ${has ? 'text-emerald-700' : 'text-faint'}`}>
+                                {has ? `${sub.fileName} · ${formatBytesToMB(sub.sizeBytes)}` : 'Belum ada file'}
+                              </p>
+                            </div>
                           </div>
-
-                          <div className="mt-3 space-y-1.5">
-                            <label className="w-full cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-[#F3F1EA] border border-[#DCD9CE] text-xs font-semibold text-[#111318] transition active:scale-95">
+                          <div className="flex flex-wrap items-center gap-1 sm:justify-end">
+                            {has && (
+                              <>
+                                <button type="button" onClick={() => onOpenPreview(sub.fileId, previewTitle)} className={ghostBtn}>
+                                  <Eye className="w-3.5 h-3.5" />
+                                  Lihat
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveMemberSubmission(berkasIdx, memberName)}
+                                  aria-label={`Hapus file ${memberName}`}
+                                  className={`${ghostBtn} hover:!text-rose-700`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                            {isKtmRelated && !has && (
+                              <button
+                                type="button"
+                                onClick={() => handlePullKtmFromVault(berkasIdx, memberName)}
+                                disabled={!vaultHasKtm}
+                                title={vaultHasKtm ? 'Pakai KTM yang tersimpan di halaman Tim' : 'KTM belum diunggah di halaman Tim'}
+                                className={`${ghostBtn} disabled:opacity-40 disabled:cursor-not-allowed`}
+                              >
+                                <FolderArchive className="w-3.5 h-3.5" />
+                                Pakai KTM dari Tim
+                              </button>
+                            )}
+                            <label
+                              className={`${pillBtn} ${
+                                has
+                                  ? 'text-subtle hover:text-ink hover:bg-surface-strong'
+                                  : 'border border-accent-600/70 text-accent-700 hover:bg-surface'
+                              }`}
+                            >
                               {isUploadingThis ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                               ) : (
-                                <Upload className="w-3.5 h-3.5 text-lime-700" />
+                                <Upload className="w-3.5 h-3.5" />
                               )}
-                              <span>{hasFileEntry(sub) ? 'Ganti File' : 'Upload File'}</span>
+                              {has ? 'Ganti' : 'Unggah'}
                               <input
                                 type="file"
                                 accept="image/*,application/pdf"
@@ -1208,71 +1064,42 @@ ${lines.join('\n\n')}`;
                                 disabled={isUploadingThis}
                                 onChange={(e) => {
                                   if (e.target.files?.[0]) {
-                                    handleMemberFileUpload(
-                                      berkasIdx,
-                                      memberName,
-                                      e.target.files[0]
-                                    );
+                                    handleMemberFileUpload(berkasIdx, memberName, e.target.files[0]);
                                     e.target.value = '';
                                   }
                                 }}
                               />
                             </label>
-
-                            {isKtmRelated && (
-                              <button
-                                type="button"
-                                onClick={() => handlePullKtmFromVault(berkasIdx, memberName)}
-                                className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition active:scale-95 ${
-                                  vaultHasKtm
-                                    ? 'bg-lime-100 hover:bg-lime-200 text-lime-900 border-lime-300'
-                                    : 'bg-[#F3F1EA] text-[#9CA3AF] border-[#E4E2DA] cursor-not-allowed'
-                                }`}
-                              >
-                                <FolderArchive className="w-3.5 h-3.5" />
-                                <span>Tarik KTM dari Profil</span>
-                              </button>
-                            )}
                           </div>
-                        </div>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
 
-                  <div className="mt-4 pt-4 border-t border-[#F0EEE6] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <p className="text-xs text-[#525866]">
-                      Otomatis menyusun halaman untuk{' '}
-                      <strong className="text-[#111318]">{activeRoster.join(', ')}</strong> lengkap dengan header Nama, NIM, Prodi & mengunduhnya sebagai{' '}
-                      <span className="text-emerald-800 font-mono font-semibold">
-                        {berkas.format_penamaan}
-                      </span>
+                  <div className="border-t border-line/70 bg-surface-soft px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-sm text-subtle">
+                      Gabungkan file semua anggota jadi satu PDF bernama{' '}
+                      <span className="text-ink">{berkas.format_penamaan || 'berkas tim'}</span>.
                     </p>
-
-                    <TactileButton
-                      variant="emerald"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => handleMergeAndDownload(berkas)}
                       disabled={uploadedMembers.length === 0 || mergingId === berkas.id}
-                      className="shrink-0"
+                      className={`${pillBtn} bg-accent-600 hover:bg-accent-500 text-on-accent disabled:opacity-40 disabled:cursor-not-allowed shrink-0`}
                     >
                       {mergingId === berkas.id ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Menggabungkan PDF Tim...</span>
-                        </>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
-                        <>
-                          <Download className="w-4 h-4" />
-                          <span>
-                            Gabungkan & Download ({uploadedMembers.length}/{activeRoster.length})
-                          </span>
-                        </>
+                        <Download className="w-3.5 h-3.5" />
                       )}
-                    </TactileButton>
+                      {mergingId === berkas.id
+                        ? 'Menggabungkan…'
+                        : `Gabungkan & unduh (${uploadedMembers.length}/${activeRoster.length})`}
+                    </button>
                   </div>
                 </>
               )}
-            </div>
+            </article>
           );
         })}
       </div>

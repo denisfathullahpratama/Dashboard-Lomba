@@ -18,25 +18,26 @@ export function TactileButton({
 }) {
   const [ripples, setRipples] = useState([]);
 
+  // Tombol ala Apple: kapsul, satu aksen biru, tanpa bayangan.
   const variantClasses = {
     primary:
-      'bg-[#111318] hover:bg-[#1E222B] text-white font-bold border border-[#111318] shadow-[0_6px_18px_-6px_rgba(17,19,24,0.38)]',
+      'bg-accent-600 hover:bg-accent-500 text-on-accent font-normal border border-transparent',
     lime:
-      'bg-[#C8F558] hover:bg-[#bbea46] text-[#111318] font-bold border border-[#a8d832] shadow-[0_6px_18px_-6px_rgba(132,204,22,0.4)]',
+      'bg-accent-50 hover:bg-accent-100 text-accent-700 font-normal border border-transparent',
     secondary:
-      'bg-white hover:bg-[#F3F1EA] text-[#111318] font-semibold border border-[#DCD9CE] shadow-sm',
+      'bg-canvas hover:bg-surface text-accent-700 font-normal border border-accent-600/70',
     emerald:
-      'bg-emerald-600 hover:bg-emerald-700 text-white font-bold border border-emerald-700 shadow-[0_6px_18px_-6px_rgba(5,150,105,0.35)]',
+      'bg-emerald-600 hover:bg-emerald-500 text-on-accent font-normal border border-transparent',
     danger:
-      'bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200',
+      'bg-canvas hover:bg-rose-50 text-rose-700 font-normal border border-rose-200',
     ghost:
-      'bg-transparent hover:bg-[#ECE9DF] text-[#525866] font-medium border border-transparent'
+      'bg-transparent hover:bg-surface-strong text-subtle font-normal border border-transparent'
   };
 
   const sizeClasses = {
-    sm: 'px-3 py-1.5 text-xs rounded-xl gap-1.5',
-    md: 'px-4 py-2.5 text-xs sm:text-sm rounded-xl gap-2',
-    lg: 'px-6 py-3 text-sm rounded-xl gap-2.5'
+    sm: 'min-h-[40px] sm:min-h-[32px] px-3.5 text-xs rounded-full gap-1.5',
+    md: 'min-h-[44px] sm:min-h-[40px] px-4 text-sm rounded-full gap-2',
+    lg: 'min-h-[48px] sm:min-h-[44px] px-5 text-[15px] rounded-full gap-2'
   };
 
   const handleClick = (e) => {
@@ -58,13 +59,12 @@ export function TactileButton({
       title={title}
       disabled={disabled}
       onClick={handleClick}
-      whileHover={disabled ? undefined : { y: -1.5 }}
-      whileTap={disabled ? undefined : { scale: 0.965, y: 0.5 }}
+      whileTap={disabled ? undefined : { scale: 0.95 }}
       transition={{ type: 'spring', stiffness: 460, damping: 26, mass: 0.6 }}
       className={`relative overflow-hidden inline-flex items-center justify-center select-none transition-colors duration-150 ${
         variantClasses[variant] || variantClasses.secondary
       } ${sizeClasses[size] || sizeClasses.md} ${
-        disabled ? 'opacity-45 cursor-not-allowed shadow-none' : 'cursor-pointer'
+        disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'
       } ${className}`}
       {...rest}
     >
@@ -87,7 +87,7 @@ export function TactileButton({
             className={`absolute rounded-full pointer-events-none ${
               variant === 'primary' || variant === 'emerald'
                 ? 'bg-white/30'
-                : 'bg-[#111318]/15'
+                : 'bg-black/20'
             }`}
           />
         ))}

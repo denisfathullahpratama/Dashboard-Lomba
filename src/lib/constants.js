@@ -33,34 +33,34 @@ export const INITIAL_BIODATA_FIELDS = [
 
 export const MEMBER_ACCENT_PALETTE = [
   {
-    accent: '#4D7C0F',
-    bgClass: 'bg-lime-100 text-lime-900 border-lime-300',
-    ringClass: 'ring-lime-400/50'
+    accent: '#8db580',
+    bgClass: 'bg-yellow-100 text-yellow-900 border-yellow-300',
+    ringClass: 'ring-yellow-400/50'
   },
   {
-    accent: '#1D4ED8',
+    accent: '#86bbd8',
     bgClass: 'bg-blue-100 text-blue-900 border-blue-300',
     ringClass: 'ring-blue-400/50'
   },
   {
-    accent: '#B45309',
+    accent: '#e8b45a',
     bgClass: 'bg-amber-100 text-amber-900 border-amber-300',
     ringClass: 'ring-amber-400/50'
   },
   {
-    accent: '#BE123C',
+    accent: '#e07a4f',
     bgClass: 'bg-rose-100 text-rose-900 border-rose-300',
     ringClass: 'ring-rose-400/50'
   },
   {
-    accent: '#0F766E',
+    accent: '#8ab8ac',
     bgClass: 'bg-teal-100 text-teal-900 border-teal-300',
     ringClass: 'ring-teal-400/50'
   },
   {
-    accent: '#4338CA',
-    bgClass: 'bg-indigo-100 text-indigo-900 border-indigo-300',
-    ringClass: 'ring-indigo-400/50'
+    accent: '#8db580',
+    bgClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    ringClass: 'ring-emerald-400/50'
   }
 ];
 

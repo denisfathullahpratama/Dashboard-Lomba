@@ -4,20 +4,15 @@ import {
   Trophy,
   Sparkles,
   Plus,
-  Clock,
-  FileCheck2,
   Trash2,
-  UserCheck,
-  Calendar,
-  Users,
   ChevronRight,
   X,
-  Loader2,
-  Radar
+  Loader2
 } from 'lucide-react';
 import {
   DEFAULT_TEAM_NAME,
   TEAM_MEMBERS,
+  getMemberBadgeMeta,
   getFutureDateStr,
   pickDefaultPic,
   toFileSafeTeamName
@@ -31,7 +26,70 @@ import {
 } from '../lib/utils';
 import { saveCompetition } from '../lib/storage';
 import { TactileButton } from './TactileButton';
+import { Dialog, FieldRow, PageHeader, Panel, fieldInputClass } from './ui';
 import { LineupSelectorPanel } from './LineupSelectorPanel';
+
+const STATUS_STYLE = {
+  Riset: { label: 'Riset', bar: 'bg-amber-400', text: 'text-amber-700' },
+  Proses: { label: 'Proses', bar: 'bg-accent-400', text: 'text-accent-700' },
+  QC: { label: 'QC Akhir', bar: 'bg-teal-400', text: 'text-teal-700' },
+  Submitted: { label: 'Submitted', bar: 'bg-emerald-400', text: 'text-emerald-700' }
+};
+
+const LONG_DATE = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const SHORT_DATE = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
+const formatDate = (str, fmt) => {
+  const d = new Date(str);
+  return Number.isNaN(d.getTime()) ? str : fmt.format(d);
+};
+
+function countdownLabel(days) {
+  if (days < 0) return { big: String(Math.abs(days)), small: 'hari lewat deadline' };
+  if (days === 0) return { big: 'Hari ini', small: 'deadline' };
+  return { big: String(days), small: 'hari lagi' };
+}
+
+function AvatarStack({ names, teamMembers, membersProfile, size = 'w-8 h-8 text-xs' }) {
+  return (
+    <div className="flex -space-x-2">
+      {names.map((m) => {
+        const meta = getMemberBadgeMeta(m, membersProfile[m], Math.max(0, teamMembers.indexOf(m)));
+        return (
+          <span
+            key={m}
+            title={m}
+            className={`${size} rounded-full border-2 border-canvas flex items-center justify-center font-semibold ${meta.bgClass}`}
+          >
+            {m[0]?.toUpperCase()}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function ProgressRing({ pct }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 80 80" className="w-24 h-24 -rotate-90" aria-hidden="true">
+      <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" className="stroke-surface-strong" />
+      <motion.circle
+        cx="40"
+        cy="40"
+        r={r}
+        fill="none"
+        strokeWidth="8"
+        strokeLinecap="round"
+        className={pct === 100 ? 'stroke-emerald-400' : 'stroke-accent-400'}
+        strokeDasharray={c}
+        initial={{ strokeDashoffset: c }}
+        animate={{ strokeDashoffset: c - (c * pct) / 100 }}
+        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+      />
+    </svg>
+  );
+}
 
 const STATUS_TABS = [
   { key: 'ALL', label: 'Semua Lomba' },
@@ -43,6 +101,7 @@ const STATUS_TABS = [
 ];
 
 export function RadarLombaView({
+  upcomingCompetitions = [],
   competitions,
   teamMembers = TEAM_MEMBERS,
   membersProfile = {},
@@ -168,498 +227,470 @@ export function RadarLombaView({
     return c.status === filterStatus;
   });
 
+  const spotlight = (() => {
+    const next = upcomingCompetitions[0];
+    if (!next) return null;
+    const roster = getEffectiveParticipants(next.comp, teamMembers);
+    const berkas = next.comp.berkas || [];
+    const done = berkas.filter((b) => isBerkasComplete(b, roster)).length;
+    return {
+      ...next,
+      roster,
+      done,
+      total: berkas.length,
+      pct: berkas.length ? Math.round((done / berkas.length) * 100) : 0,
+      missing: berkas.filter((b) => !isBerkasComplete(b, roster)).map((b) => b.nama_berkas).slice(0, 3)
+    };
+  })();
+
+  const statusCounts = Object.keys(STATUS_STYLE).map((key) => ({
+    key,
+    count: competitions.filter((c) => c.status === key).length
+  }));
+
   const readinessPct =
     totalBerkasCount > 0 ? Math.round((readyBerkasCount / totalBerkasCount) * 100) : 0;
 
   return (
-    <div className="space-y-6">
-      {/* EDITORIAL COMMAND HEADER (LIGHT MODE) */}
-      <div className="relative overflow-hidden rounded-3xl bg-white border border-[#E4E2DA] p-6 sm:p-7 shadow-[0_2px_10px_-4px_rgba(17,19,24,0.06)]">
-        <img
-          src="/assets/radar-grid.svg"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute -right-10 -top-10 w-60 h-60 opacity-65 animate-radarSpin"
-        />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F3F1EA] border border-[#DFDDD4] mb-3">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-600 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-600" />
-              </span>
-              <span className="font-mono text-[11px] font-bold tracking-wider uppercase text-lime-900">
-                MISSION CONTROL • RADAR LOMBA
-              </span>
-            </div>
-
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111318] tracking-tight leading-tight">
-              Radar Lomba & Pengumpulan Berkas
-            </h2>
-            <p className="text-sm text-[#525866] mt-2 leading-relaxed">
-              Pantau tenggat waktu, kunci kuota peserta per lomba, unggah karya hingga{' '}
-              <span className="font-mono text-[#111318] font-semibold bg-[#F3F1EA] px-1.5 py-0.5 rounded">
-                50 MB
-              </span>
-              , serta gabungkan dokumen individu otomatis.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+    <div className="space-y-10">
+      <PageHeader
+        eyebrow={LONG_DATE.format(new Date())}
+        title="Radar Lomba"
+        subtitle="Semua tenggat, lineup, dan berkas tim di satu tempat."
+        actions={
+          <>
             <TactileButton variant="secondary" onClick={handleOpenManualModal}>
-              <Plus className="w-4 h-4 text-lime-700" />
-              <span>Tambah Manual</span>
+              <Plus className="w-4 h-4" />
+              <span>Tambah manual</span>
             </TactileButton>
             <TactileButton variant="primary" onClick={onGoToParser}>
-              <Sparkles className="w-4 h-4 text-[#C8F558]" />
-              <span>Bedah Guidebook AI</span>
+              <Sparkles className="w-4 h-4 text-on-accent" />
+              <span>Bedah guidebook</span>
             </TactileButton>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {/* KARTU STATISTIK TELEMETRI */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <motion.div
-          whileHover={{ y: -2 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-          className="bg-white border border-[#E4E2DA] rounded-2xl p-5 flex items-center justify-between gap-4 shadow-sm"
-        >
-          <div>
-            <p className="font-metric text-[11px] font-bold text-[#646A78] uppercase tracking-[0.12em]">
-              Lomba Aktif
-            </p>
-            <p className="font-metric text-3xl font-bold text-[#111318] mt-1.5 tracking-tight">
-              {activeCount}{' '}
-              <span className="text-base font-medium text-[#646A78]">Lomba</span>
-            </p>
-            <p className="font-mono text-[11px] text-[#7C8290] mt-1">
-              Total terdaftar: {competitions.length}
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-lime-100 border border-lime-300 flex items-center justify-center text-lime-800 shrink-0">
-            <Radar className="w-5 h-5" />
-          </div>
-        </motion.div>
-
-        <motion.div
-          whileHover={{ y: -2 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-          className="bg-white border border-[#E4E2DA] rounded-2xl p-5 flex items-center justify-between gap-4 shadow-sm"
-        >
-          <div>
-            <p className="font-metric text-[11px] font-bold text-[#646A78] uppercase tracking-[0.12em]">
-              Deadline Terdekat
-            </p>
-            <p className="font-metric text-3xl font-bold text-[#111318] mt-1.5 tracking-tight">
-              {nearestDeadlineDays === null
-                ? 'Aman'
-                : nearestDeadlineDays === 0
-                ? 'Hari Ini!'
-                : nearestDeadlineDays < 0
-                ? `Lewat ${Math.abs(nearestDeadlineDays)}H`
-                : `H-${nearestDeadlineDays}`}
-            </p>
-            <p className="font-mono text-[11px] text-rose-600 mt-1 font-medium">
-              {nearestDeadlineDays !== null && nearestDeadlineDays <= 3
-                ? 'Prioritas eksekusi segera'
-                : 'Pantau jadwal secara berkala'}
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-        </motion.div>
-
-        <motion.div
-          whileHover={{ y: -2 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-          className="bg-white border border-[#E4E2DA] rounded-2xl p-5 flex items-center justify-between gap-4 shadow-sm"
-        >
-          <div className="min-w-0 flex-1">
-            <p className="font-metric text-[11px] font-bold text-[#646A78] uppercase tracking-[0.12em]">
-              Kesiapan Berkas
-            </p>
-            <p className="font-metric text-3xl font-bold text-[#111318] mt-1.5 tracking-tight">
-              {readyBerkasCount}
-              <span className="text-lg text-[#7C8290]">/{totalBerkasCount}</span>
-            </p>
-            <div className="w-full h-2 bg-[#EFECE4] rounded-full mt-2 overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${readinessPct}%` }}
-                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                className="h-full bg-emerald-600 rounded-full"
-              />
-            </div>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
-            <FileCheck2 className="w-5 h-5" />
-          </div>
-        </motion.div>
-      </div>
-
-      {/* FILTER STATUS DENGAN ANIMATED LAYOUT PILL */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        {STATUS_TABS.map((tab) => {
-          const isActive = filterStatus === tab.key;
-          return (
-            <motion.button
-              key={tab.key}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => setFilterStatus(tab.key)}
-              className={`relative px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
-                isActive ? 'text-white' : 'text-[#525866] hover:text-[#111318]'
-              }`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="radar-filter-pill"
-                  transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-[#111318] shadow-sm"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </motion.button>
-          );
-        })}
-      </div>
-
-      {/* DAFTAR KARTU LOMBA */}
-      {filteredList.length === 0 ? (
-        <div className="bg-white border border-dashed border-[#D6D3C7] rounded-3xl p-12 text-center">
-          <Trophy className="w-10 h-10 text-[#9CA3AF] mx-auto mb-3" />
-          <h3 className="font-display text-lg font-bold text-[#111318]">
-            Belum ada lomba di kategori ini
-          </h3>
-          <p className="text-sm text-[#646A78] mt-1 max-w-md mx-auto">
-            Gunakan panel Bedah Guidebook AI atau tombol Tambah Manual untuk mulai melacak lomba baru.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {filteredList.map((comp, idx) => {
-            const daysLeft = calculateDaysLeft(comp.deadline);
-            const badge = getDeadlineBadge(daysLeft);
-            const roster = getEffectiveParticipants(comp, teamMembers);
-            const maxMem = getEffectiveMaxMembers(comp, teamMembers);
-            const berkasList = comp.berkas || [];
-            const completedBerkas = berkasList.filter((b) =>
-              isBerkasComplete(b, roster)
-            ).length;
-            const progressPercent =
-              berkasList.length > 0
-                ? Math.round((completedBerkas / berkasList.length) * 100)
-                : 0;
-
-            return (
-              <motion.div
-                key={comp.id}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.04, duration: 0.28 }}
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.99 }}
-                onClick={() => onSelectCompetition(comp.id)}
-                className="group relative bg-white hover:bg-[#FCFBF8] border border-[#E4E2DA] hover:border-[#111318]/40 rounded-2xl p-5 cursor-pointer transition-all duration-200 flex flex-col justify-between shadow-[0_2px_10px_-4px_rgba(17,19,24,0.06)] hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`font-mono text-[11px] font-bold px-2.5 py-1 rounded-lg border ${badge.className}`}
-                      >
-                        {comp.deadline ? badge.label : 'Deadline belum ditetapkan'}
-                      </span>
-                      <span className="font-metric text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#F3F1EA] text-[#111318] border border-[#E4E2DA]">
-                        {comp.status}
-                      </span>
-                      <span className="text-xs text-[#646A78]">
-                        PIC: <strong className="text-[#111318]">{comp.pic}</strong>
-                      </span>
-                    </div>
-                    <motion.button
-                      whileTap={{ scale: 0.9 }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onRequestDelete(comp.id);
-                      }}
-                      title="Hapus Lomba"
-                      className="p-1.5 rounded-lg text-[#7C8290] hover:text-rose-600 hover:bg-rose-50 transition"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </motion.button>
-                  </div>
-
-                  <h3 className="font-display text-lg sm:text-xl font-bold text-[#111318] mt-3.5 group-hover:text-lime-900 transition-colors line-clamp-2 leading-snug">
-                    {comp.nama_lomba}
-                  </h3>
-
-                  {/* BADGE LINEUP / ROSTER PESERTA */}
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 font-metric text-[11px] font-bold px-2 py-0.5 rounded-md bg-lime-100 text-lime-900 border border-lime-300">
-                      <UserCheck className="w-3 h-3" />
-                      <span>
-                        Lineup {roster.length}/{maxMem}
-                      </span>
-                    </span>
-                    {roster.map((m) => (
-                      <span
-                        key={m}
-                        className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#F3F1EA] text-[#111318] border border-[#E4E2DA]"
-                      >
-                        {m}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#646A78] mt-3">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
-                      <Calendar className="w-3.5 h-3.5 text-[#7C8290]" />
-                      {comp.deadline || 'Tanggal menyusul'}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-[#7C8290]" />
-                      Tim {comp.nama_tim || 'GarudaTech'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-5 pt-4 border-t border-[#F0EEE6]">
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="text-[#525866] font-medium">
-                      Kelengkapan ({completedBerkas}/{berkasList.length} Berkas)
-                    </span>
-                    <span className="font-mono font-bold text-emerald-700">
-                      {progressPercent}%
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-[#EFECE4] rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${progressPercent}%` }}
-                      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                      className={`h-full rounded-full ${
-                        progressPercent === 100 ? 'bg-emerald-600' : 'bg-[#111318]'
-                      }`}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between mt-3 text-xs text-[#111318] font-semibold">
-                    <span>Buka dossier & kelola berkas ({roster.length} peserta)</span>
-                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* MODAL TAMBAH LOMBA MANUAL */}
-      <AnimatePresence>
-        {showManualModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowManualModal(false)}
-            className="fixed inset-0 z-50 bg-[#111318]/45 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      {/* BENTO: sorotan deadline berikutnya + ringkasan */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {spotlight ? (
+          <motion.article
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-2 lg:row-span-2 bg-canvas rounded-2xl p-6 sm:p-8 flex flex-col"
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 12 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white border border-[#E4E2DA] rounded-3xl max-w-2xl w-full p-6 shadow-2xl my-8 space-y-5"
-            >
-              <div className="flex items-center justify-between pb-3.5 border-b border-[#EFECE4]">
-                <h3 className="font-display text-lg font-bold text-[#111318] flex items-center gap-2.5">
-                  <Trophy className="w-5 h-5 text-lime-700" />
-                  <span>Tambah Lomba Manual & Lineup</span>
-                </h3>
-                <button
-                  onClick={() => setShowManualModal(false)}
-                  className="p-1.5 rounded-xl text-[#646A78] hover:text-[#111318] hover:bg-[#F3F1EA] transition"
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-subtle">Deadline berikutnya</span>
+              {spotlight.days <= 3 && (
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-400 text-on-accent">Mendesak</span>
+              )}
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full bg-surface ${
+                  STATUS_STYLE[spotlight.comp.status]?.text || 'text-subtle'
+                }`}
+              >
+                {STATUS_STYLE[spotlight.comp.status]?.label || spotlight.comp.status}
+              </span>
+            </div>
+
+            <div className="mt-6 flex flex-col sm:flex-row sm:items-end gap-6 sm:gap-10">
+              <div className="shrink-0">
+                <p
+                  className={`font-display font-semibold leading-none tabular-nums ${
+                    spotlight.days <= 3 ? 'text-rose-700' : 'text-ink'
+                  } ${spotlight.days === 0 ? 'text-5xl sm:text-6xl' : 'text-7xl sm:text-8xl'}`}
                 >
-                  <X className="w-5 h-5" />
-                </button>
+                  {countdownLabel(spotlight.days).big}
+                </p>
+                <p className="mt-2 text-sm text-subtle">{countdownLabel(spotlight.days).small}</p>
               </div>
+              <div className="min-w-0 flex-1 pb-1">
+                <h2 className="font-display text-2xl sm:text-[28px] font-semibold text-ink leading-tight">
+                  {spotlight.comp.nama_lomba}
+                </h2>
+                <p className="mt-2 text-sm text-subtle">
+                  {formatDate(spotlight.comp.deadline, LONG_DATE)} · PIC{' '}
+                  <span className="text-ink font-semibold">{spotlight.comp.pic}</span>
+                </p>
+              </div>
+            </div>
 
-              <form onSubmit={handleSaveManualCompetition} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                      Nama Resmi Lomba
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Contoh: LIDM 2026 — Divisi Inovasi Teknologi Digital"
-                      value={manualForm.nama_lomba}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, nama_lomba: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                      Nama Tim
-                    </label>
-                    <input
-                      type="text"
-                      value={manualForm.nama_tim}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, nama_tim: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                      Deadline Pengumpulan
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={manualForm.deadline}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, deadline: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] font-mono text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-                    />
-                  </div>
+            <div className="mt-8 pt-6 border-t border-line grid grid-cols-1 sm:grid-cols-2 gap-6 flex-1">
+              <div>
+                <p className="text-xs font-semibold text-faint">Lineup {spotlight.roster.length} orang</p>
+                <div className="mt-3 flex items-center gap-3 min-w-0">
+                  <AvatarStack
+                    names={spotlight.roster}
+                    teamMembers={teamMembers}
+                    membersProfile={membersProfile}
+                    size="w-10 h-10 text-sm"
+                  />
+                  <span className="text-sm text-subtle truncate">{spotlight.roster.join(', ')}</span>
                 </div>
-
-                <LineupSelectorPanel
-                  compact
-                  layoutScope="manual-modal"
-                  teamMembers={teamMembers}
-                  membersProfile={membersProfile}
-                  maxMembers={manualForm.maxMembers}
-                  onChangeMaxMembers={(m) =>
-                    setManualForm((prev) => ({ ...prev, maxMembers: m }))
-                  }
-                  participants={manualForm.participants}
-                  onChangeParticipants={handleManualParticipantsChange}
-                />
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                      PIC Lomba
-                    </label>
-                    <select
-                      value={manualForm.pic}
-                      onChange={(e) => setManualForm({ ...manualForm, pic: e.target.value })}
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-                    >
-                      {manualForm.participants.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                      Link Guidebook
-                    </label>
-                    <input
-                      type="text"
-                      value={manualForm.link_guidebook}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, link_guidebook: e.target.value })
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                      Link Submit
-                    </label>
-                    <input
-                      type="text"
-                      value={manualForm.link_submit}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, link_submit: e.target.value })
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-                    />
-                  </div>
+              </div>
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-xs font-semibold text-faint">Berkas siap</p>
+                  <p className="text-sm tabular-nums text-ink font-semibold">
+                    {spotlight.done}/{spotlight.total}
+                  </p>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E4E2DA] space-y-2">
-                    <span className="font-metric text-[11px] font-bold uppercase tracking-wider text-blue-700">
-                      Berkas Utama (Per Tim — 1 Slot)
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="Nama Berkas Karya"
-                      value={manualForm.karya_nama}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, karya_nama: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#DCD9CE] text-xs text-[#111318]"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Format Nama File"
-                      value={manualForm.karya_format}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, karya_format: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#DCD9CE] text-xs font-mono text-emerald-700"
-                    />
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E4E2DA] space-y-2">
-                    <span className="font-metric text-[11px] font-bold uppercase tracking-wider text-amber-700">
-                      Berkas Anggota (Per Orang — {manualForm.participants.length} Slot)
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="Nama Berkas Admin"
-                      value={manualForm.admin_nama}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, admin_nama: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#DCD9CE] text-xs text-[#111318]"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Format Nama File Gabungan"
-                      value={manualForm.admin_format}
-                      onChange={(e) =>
-                        setManualForm({ ...manualForm, admin_format: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg bg-white border border-[#DCD9CE] text-xs font-mono text-emerald-700"
-                    />
-                  </div>
+                <div className="mt-3 h-2 bg-surface-strong rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${spotlight.pct}%` }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    className={`h-full rounded-full ${spotlight.pct === 100 ? 'bg-emerald-400' : 'bg-accent-400'}`}
+                  />
                 </div>
+                {spotlight.missing.length > 0 && (
+                  <p className="mt-3 text-sm text-subtle line-clamp-2">Kurang: {spotlight.missing.join(', ')}</p>
+                )}
+              </div>
+            </div>
 
-                <div className="flex justify-end gap-2.5 pt-2">
-                  <TactileButton
-                    variant="secondary"
-                    onClick={() => setShowManualModal(false)}
-                  >
-                    Batal
-                  </TactileButton>
-                  <TactileButton type="submit" variant="primary" disabled={savingManual}>
-                    {savingManual && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>Simpan Lomba</span>
-                  </TactileButton>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
+            <div className="mt-8 flex flex-wrap gap-2.5">
+              <TactileButton variant="primary" onClick={() => onSelectCompetition(spotlight.comp.id)}>
+                <span>Buka dossier lomba</span>
+                <ChevronRight className="w-4 h-4" />
+              </TactileButton>
+            </div>
+          </motion.article>
+        ) : (
+          <div className="lg:col-span-2 lg:row-span-2 bg-canvas rounded-2xl p-8 flex flex-col items-start justify-center">
+            <Trophy className="w-10 h-10 text-faint" />
+            <h2 className="mt-4 font-display text-2xl font-semibold text-ink">Belum ada deadline aktif</h2>
+            <p className="mt-2 text-sm text-subtle max-w-md">
+              Tambahkan lomba lewat Bedah Guidebook AI atau Tambah Manual, lalu deadline terdekat muncul di sini.
+            </p>
+          </div>
         )}
-      </AnimatePresence>
+
+        {/* Komposisi status */}
+        <div className="bg-canvas rounded-2xl p-6">
+          <div className="flex items-baseline justify-between">
+            <p className="text-sm font-semibold text-subtle">Lomba aktif</p>
+            <p className="text-xs text-faint tabular-nums">{competitions.length} terdaftar</p>
+          </div>
+          <p className="mt-3 font-display text-5xl font-semibold text-ink tabular-nums leading-none">{activeCount}</p>
+          <div className="mt-5 flex h-2 rounded-full overflow-hidden bg-surface-strong" aria-hidden="true">
+            {statusCounts.map(({ key, count }) =>
+              count > 0 ? (
+                <span
+                  key={key}
+                  className={STATUS_STYLE[key].bar}
+                  style={{ width: `${(count / Math.max(1, competitions.length)) * 100}%` }}
+                />
+              ) : null
+            )}
+          </div>
+          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
+            {statusCounts.map(({ key, count }) => (
+              <li key={key} className="flex items-center gap-2 text-sm">
+                <span aria-hidden="true" className={`w-2 h-2 rounded-full ${STATUS_STYLE[key].bar}`} />
+                <span className="text-subtle flex-1">{STATUS_STYLE[key].label}</span>
+                <span className="text-ink tabular-nums font-semibold">{count}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Kesiapan berkas */}
+        <div className="bg-canvas rounded-2xl p-6 flex items-center gap-5">
+          <div className="relative shrink-0">
+            <ProgressRing pct={readinessPct} />
+            <span className="absolute inset-0 flex items-center justify-center font-display text-xl font-semibold text-ink tabular-nums">
+              {readinessPct}%
+            </span>
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-subtle">Kesiapan berkas</p>
+            <p className="mt-1 text-2xl font-semibold text-ink tabular-nums">
+              {readyBerkasCount}
+              <span className="text-faint text-lg">/{totalBerkasCount}</span>
+            </p>
+            <p className="mt-1 text-xs text-faint">berkas lengkap dari semua lomba aktif</p>
+          </div>
+        </div>
+      </div>
+
+      {/* DAFTAR LOMBA: list ala Apple */}
+      <section aria-labelledby="daftar-lomba" className="space-y-4 pt-2">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <h2 id="daftar-lomba" className="font-display text-2xl font-semibold text-ink">
+            Semua lomba
+          </h2>
+          <div
+            role="tablist"
+            aria-label="Filter status lomba"
+            className="flex flex-wrap sm:inline-flex sm:flex-nowrap items-center gap-1 rounded-2xl sm:rounded-full bg-surface p-1 self-start lg:self-auto"
+          >
+            {STATUS_TABS.map((tab) => {
+              const isActive = filterStatus === tab.key;
+              return (
+                <motion.button
+                  key={tab.key}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => setFilterStatus(tab.key)}
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`relative min-h-[44px] sm:min-h-[36px] px-4 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
+                    isActive ? 'text-ink' : 'text-faint hover:text-ink'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="radar-filter-pill"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-surface-strong"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
+
+        {filteredList.length === 0 ? (
+          <div className="bg-canvas rounded-2xl p-12 text-center">
+            <Trophy className="w-10 h-10 text-faint mx-auto mb-3" />
+            <h3 className="font-display text-lg font-semibold text-ink">Belum ada lomba di kategori ini</h3>
+            <p className="text-sm text-faint mt-1 max-w-md mx-auto">
+              Gunakan Bedah Guidebook AI atau Tambah Manual untuk mulai melacak lomba baru.
+            </p>
+          </div>
+        ) : (
+          <ul className="bg-canvas rounded-2xl divide-y divide-line/70 overflow-hidden">
+            {filteredList.map((comp) => {
+              const daysLeft = calculateDaysLeft(comp.deadline);
+              const badge = getDeadlineBadge(daysLeft);
+              const roster = getEffectiveParticipants(comp, teamMembers);
+              const berkasList = comp.berkas || [];
+              const completedBerkas = berkasList.filter((b) => isBerkasComplete(b, roster)).length;
+              const progressPercent =
+                berkasList.length > 0 ? Math.round((completedBerkas / berkasList.length) * 100) : 0;
+              const st = STATUS_STYLE[comp.status];
+              return (
+                <li key={comp.id} className="group relative">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCompetition(comp.id)}
+                    className="w-full text-left grid grid-cols-[auto_1fr] md:grid-cols-[88px_minmax(0,1fr)_auto_180px_16px] items-center gap-x-4 gap-y-3 pl-5 pr-14 md:pr-16 py-4 hover:bg-surface-soft transition-colors"
+                  >
+                    <span
+                      className={`justify-self-start text-xs font-semibold px-2.5 py-1 rounded-full border tabular-nums ${badge.className}`}
+                    >
+                      {comp.deadline ? badge.label : 'Tanpa tanggal'}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-ink truncate group-hover:text-accent-900 transition-colors">
+                        {comp.nama_lomba}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-faint truncate">
+                        <span className={st?.text || 'text-subtle'}>{st?.label || comp.status}</span>
+                        {' · '}
+                        {comp.deadline ? formatDate(comp.deadline, SHORT_DATE) : 'Tanggal menyusul'}
+                        {' · PIC '}
+                        {comp.pic}
+                      </span>
+                    </span>
+                    <span className="hidden md:block">
+                      <AvatarStack names={roster} teamMembers={teamMembers} membersProfile={membersProfile} />
+                    </span>
+                    <span className="col-span-2 md:col-span-1 flex items-center gap-3">
+                      <span className="flex-1 h-1.5 bg-surface-strong rounded-full overflow-hidden">
+                        <span
+                          className={`block h-full rounded-full ${
+                            progressPercent === 100 ? 'bg-emerald-400' : 'bg-accent-400'
+                          }`}
+                          style={{ width: `${progressPercent}%` }}
+                        />
+                      </span>
+                      <span className="text-xs text-subtle tabular-nums w-10 text-right">
+                        {completedBerkas}/{berkasList.length}
+                      </span>
+                    </span>
+                    <ChevronRight className="hidden md:block w-4 h-4 text-faint group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRequestDelete(comp.id)}
+                    title="Hapus lomba"
+                    aria-label={`Hapus ${comp.nama_lomba}`}
+                    className="absolute right-2 md:right-3 top-2.5 md:top-1/2 md:-translate-y-1/2 inline-flex items-center justify-center w-11 h-11 rounded-full text-faint md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 hover:text-rose-700 hover:bg-rose-50 transition"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* DIALOG TAMBAH LOMBA MANUAL */}
+      <Dialog
+        open={showManualModal}
+        onClose={() => setShowManualModal(false)}
+        size="lg"
+        as="form"
+        onSubmit={handleSaveManualCompetition}
+        title="Tambah lomba"
+        description="Isi data dasar dan berkas yang diminta. Detail lain bisa dilengkapi nanti."
+        footer={
+          <>
+            <TactileButton variant="ghost" onClick={() => setShowManualModal(false)}>
+              Batal
+            </TactileButton>
+            <TactileButton type="submit" variant="primary" disabled={savingManual}>
+              {savingManual && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>Simpan lomba</span>
+            </TactileButton>
+          </>
+        }
+      >
+        <div className="space-y-6">
+          <Panel className="bg-surface divide-y divide-line-strong/50 overflow-hidden">
+            <FieldRow label="Nama lomba" htmlFor="m-nama">
+              <input
+                id="m-nama"
+                type="text"
+                required
+                placeholder="LIDM 2026, Divisi Inovasi Teknologi Digital"
+                value={manualForm.nama_lomba}
+                onChange={(e) => setManualForm({ ...manualForm, nama_lomba: e.target.value })}
+                className={fieldInputClass}
+              />
+            </FieldRow>
+            <FieldRow label="Nama tim" htmlFor="m-tim">
+              <input
+                id="m-tim"
+                type="text"
+                value={manualForm.nama_tim}
+                onChange={(e) => setManualForm({ ...manualForm, nama_tim: e.target.value })}
+                className={fieldInputClass}
+              />
+            </FieldRow>
+            <FieldRow label="Deadline" htmlFor="m-deadline">
+              <input
+                id="m-deadline"
+                type="date"
+                required
+                value={manualForm.deadline}
+                onChange={(e) => setManualForm({ ...manualForm, deadline: e.target.value })}
+                className={`${fieldInputClass} tabular-nums`}
+              />
+            </FieldRow>
+            <FieldRow label="PIC" htmlFor="m-pic">
+              <select
+                id="m-pic"
+                value={manualForm.pic}
+                onChange={(e) => setManualForm({ ...manualForm, pic: e.target.value })}
+                className={`${fieldInputClass} cursor-pointer`}
+              >
+                {manualForm.participants.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </FieldRow>
+          </Panel>
+
+          <LineupSelectorPanel
+            compact
+            layoutScope="manual-modal"
+            teamMembers={teamMembers}
+            membersProfile={membersProfile}
+            maxMembers={manualForm.maxMembers}
+            onChangeMaxMembers={(m) => setManualForm((prev) => ({ ...prev, maxMembers: m }))}
+            participants={manualForm.participants}
+            onChangeParticipants={handleManualParticipantsChange}
+          />
+
+          <div className="space-y-2">
+            <p className="px-1 text-sm font-semibold text-subtle">Tautan</p>
+            <Panel className="bg-surface divide-y divide-line-strong/50 overflow-hidden">
+              <FieldRow label="Guidebook" htmlFor="m-gb">
+                <input
+                  id="m-gb"
+                  type="text"
+                  placeholder="https://"
+                  value={manualForm.link_guidebook}
+                  onChange={(e) => setManualForm({ ...manualForm, link_guidebook: e.target.value })}
+                  className={fieldInputClass}
+                />
+              </FieldRow>
+              <FieldRow label="Portal submit" htmlFor="m-submit">
+                <input
+                  id="m-submit"
+                  type="text"
+                  placeholder="https://"
+                  value={manualForm.link_submit}
+                  onChange={(e) => setManualForm({ ...manualForm, link_submit: e.target.value })}
+                  className={fieldInputClass}
+                />
+              </FieldRow>
+            </Panel>
+          </div>
+
+          <div className="space-y-2">
+            <p className="px-1 text-sm font-semibold text-subtle">Karya · satu file untuk tim</p>
+            <Panel className="bg-surface divide-y divide-line-strong/50 overflow-hidden">
+              <FieldRow label="Nama berkas" htmlFor="m-karya">
+                <input
+                  id="m-karya"
+                  type="text"
+                  placeholder="Naskah karya utama"
+                  value={manualForm.karya_nama}
+                  onChange={(e) => setManualForm({ ...manualForm, karya_nama: e.target.value })}
+                  className={fieldInputClass}
+                />
+              </FieldRow>
+              <FieldRow label="Nama file" htmlFor="m-karya-f">
+                <input
+                  id="m-karya-f"
+                  type="text"
+                  placeholder="Karya_NamaTim.pdf"
+                  value={manualForm.karya_format}
+                  onChange={(e) => setManualForm({ ...manualForm, karya_format: e.target.value })}
+                  className={`${fieldInputClass} font-code text-[14px]`}
+                />
+              </FieldRow>
+            </Panel>
+          </div>
+
+          <div className="space-y-2">
+            <p className="px-1 text-sm font-semibold text-subtle">
+              Administrasi · satu file per anggota ({manualForm.participants.length} orang)
+            </p>
+            <Panel className="bg-surface divide-y divide-line-strong/50 overflow-hidden">
+              <FieldRow label="Nama berkas" htmlFor="m-admin">
+                <input
+                  id="m-admin"
+                  type="text"
+                  placeholder="KTM dan bukti follow"
+                  value={manualForm.admin_nama}
+                  onChange={(e) => setManualForm({ ...manualForm, admin_nama: e.target.value })}
+                  className={fieldInputClass}
+                />
+              </FieldRow>
+              <FieldRow label="Nama file gabungan" htmlFor="m-admin-f">
+                <input
+                  id="m-admin-f"
+                  type="text"
+                  placeholder="Admin_NamaTim.pdf"
+                  value={manualForm.admin_format}
+                  onChange={(e) => setManualForm({ ...manualForm, admin_format: e.target.value })}
+                  className={`${fieldInputClass} font-code text-[14px]`}
+                />
+              </FieldRow>
+            </Panel>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

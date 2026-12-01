@@ -5,14 +5,14 @@ import {
   Sparkles,
   Users,
   MessageSquare,
-  HardDrive,
   Loader2
 } from 'lucide-react';
 import {
   DEFAULT_FONNTE_CONFIG,
   INITIAL_BIODATA_FIELDS,
   INITIAL_MEMBERS_DATA,
-  TEAM_MEMBERS
+  TEAM_MEMBERS,
+  getMemberBadgeMeta
 } from './lib/constants';
 import { deleteLargeFileFromIDB, getLargeFileFromIDB } from './lib/idb';
 import {
@@ -38,10 +38,10 @@ import {
 } from './components/Modals';
 
 const NAV_ITEMS = [
-  { id: 'radar', label: 'Radar Lomba', icon: Trophy },
-  { id: 'parser', label: 'Bedah Guidebook AI', icon: Sparkles },
-  { id: 'vault', label: 'Profil Tim', icon: Users },
-  { id: 'whatsapp', label: 'Bot Pengingat WA', icon: MessageSquare }
+  { id: 'radar', label: 'Radar', short: 'Radar', icon: Trophy },
+  { id: 'parser', label: 'Guidebook AI', short: 'Guidebook', icon: Sparkles },
+  { id: 'vault', label: 'Tim', short: 'Tim', icon: Users },
+  { id: 'whatsapp', label: 'Pengingat WA', short: 'Pengingat', icon: MessageSquare }
 ];
 
 export default function App() {
@@ -145,6 +145,12 @@ export default function App() {
   const nearestDeadlineDays =
     activeDeadlines.length ? Math.min(...activeDeadlines) : null;
 
+  // Lomba aktif berurutan dari deadline terdekat (untuk sidebar & sorotan Radar)
+  const upcomingCompetitions = activeCompetitions
+    .filter((c) => c.deadline && Number.isFinite(calculateDaysLeft(c.deadline)))
+    .map((c) => ({ comp: c, days: calculateDaysLeft(c.deadline) }))
+    .sort((a, b) => a.days - b.days);
+
   let totalBerkasCount = 0;
   let readyBerkasCount = 0;
   activeCompetitions.forEach((comp) => {
@@ -176,7 +182,7 @@ export default function App() {
   const viewKey = selectedCompetition ? `detail-${selectedCompetition.id}` : activeTab;
 
   return (
-    <div className="min-h-screen bg-tactical-grid text-[#111318] flex flex-col md:flex-row font-sans">
+    <div className="min-h-screen bg-black text-ink font-sans">
       <ToastNotification toast={toast} />
       <FilePreviewModal previewModal={previewModal} onClose={closeFilePreview} />
       <DeleteConfirmModal
@@ -185,116 +191,100 @@ export default function App() {
         onConfirm={handleDeleteCompetition}
       />
 
-      {/* SIDEBAR NAVIGASI (LIGHT MODE EDITORIAL) */}
-      <aside className="w-full md:w-72 bg-white/95 backdrop-blur-md border-b md:border-b-0 md:border-r border-[#E4E2DA] flex flex-col shrink-0">
-        <div className="p-5 border-b border-[#EFECE4] flex items-center justify-between md:justify-start gap-3.5">
-          <img
-            src="/assets/markas-logo.svg"
-            alt="Logo Markas Lomba"
-            className="w-10 h-10 rounded-xl shrink-0 shadow-sm"
-          />
-          <div>
-            <h1 className="font-display font-extrabold text-base tracking-tight text-[#111318] leading-tight">
-              Markas Lomba
-            </h1>
-            <p className="font-mono text-[11px] font-semibold text-lime-800 tracking-wide">
-              COMMAND CENTER • {dynamicTeamMembers.length} ORG
-            </p>
-          </div>
-        </div>
+      <a
+        href="#konten"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-accent-600 focus:px-4 focus:py-2 focus:text-sm focus:text-on-accent"
+      >
+        Lewati ke konten
+      </a>
 
-        {/* 4 PANEL UTAMA NAVIGASI */}
-        <nav className="p-3 flex md:flex-col gap-1.5 overflow-x-auto">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <motion.button
-                key={item.id}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setSelectedCompetitionId(null);
-                }}
-                className={`relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap ${
-                  isActive
-                    ? 'text-white'
-                    : 'text-[#525866] hover:text-[#111318] hover:bg-[#F3F1EA]'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="sidebar-active-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-[#111318] shadow-[0_6px_16px_-6px_rgba(17,19,24,0.4)]"
-                  />
-                )}
-                <Icon
-                  className={`relative z-10 w-4 h-4 shrink-0 ${
-                    isActive ? 'text-[#C8F558]' : ''
-                  }`}
-                />
-                <span className="relative z-10">{item.label}</span>
-                {item.id === 'radar' && activeCompetitions.length > 0 && (
-                  <span
-                    className={`relative z-10 ml-auto font-mono text-[11px] px-2 py-0.5 rounded-full font-bold ${
-                      isActive
-                        ? 'bg-[#C8F558] text-[#111318]'
-                        : 'bg-[#EFECE4] text-[#111318] border border-[#DCD9CE]'
-                    }`}
-                  >
-                    {activeCompetitions.length}
-                  </span>
-                )}
-              </motion.button>
-            );
-          })}
-        </nav>
+      {/* NAVIGASI ATAS: tipis dan semi-transparan, seperti apple.com */}
+      <header className="sticky top-0 z-40 bg-black/75 backdrop-blur-xl border-b border-line/70">
+        <div className="max-w-[1120px] mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-6">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('radar');
+              setSelectedCompetitionId(null);
+            }}
+            className="flex items-center gap-2.5 shrink-0"
+          >
+            <img src="/assets/markas-logo.svg" alt="" className="w-7 h-7 rounded-lg" />
+            <span className="font-display text-[15px] font-semibold text-ink">Markas Lomba</span>
+          </button>
 
-        {/* INFO PENYIMPANAN HYBRID & SKUAD AKTIF */}
-        <div className="hidden md:block mt-auto p-4 m-3 rounded-2xl bg-[#FAF9F6] border border-[#E4E2DA] space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="font-metric text-[11px] font-bold uppercase tracking-[0.12em] text-[#525866]">
-              Skuad Aktif ({dynamicTeamMembers.length})
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-emerald-700">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              {isCloudMode ? 'Cloud Sync' : 'Hybrid Lokal'}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {dynamicTeamMembers.map((name) => {
-              const hasKtm = Boolean(membersProfile[name]?.ktmFileId);
+          <nav aria-label="Menu utama" className="hidden md:flex items-center gap-1">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeTab === item.id;
               return (
-                <div
-                  key={name}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-[#E4E2DA] text-xs"
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setSelectedCompetitionId(null);
+                  }}
+                  className={`relative px-3.5 h-9 rounded-full text-sm transition-colors ${
+                    isActive ? 'text-ink' : 'text-faint hover:text-ink'
+                  }`}
                 >
-                  <span className="font-semibold text-[#111318] truncate mr-1">{name}</span>
-                  <span
-                    title={hasKtm ? 'KTM tersimpan' : 'KTM belum diupload'}
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      hasKtm ? 'bg-emerald-500' : 'bg-amber-400'
-                    }`}
-                  />
-                </div>
+                  {isActive && (
+                    <motion.span
+                      layoutId="top-nav-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-surface"
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    {item.label}
+                    {item.id === 'radar' && activeCompetitions.length > 0 && (
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-accent-600 text-on-accent text-[11px] leading-[18px] text-center tabular-nums">
+                        {activeCompetitions.length}
+                      </span>
+                    )}
+                  </span>
+                </button>
               );
             })}
-          </div>
-          <div className="pt-2 border-t border-[#EAE8E1] flex items-center gap-2 text-[11px] text-[#525866]">
-            <HardDrive className="w-3.5 h-3.5 text-lime-700 shrink-0" />
-            <span className="leading-snug">
-              Maks <span className="font-mono font-semibold text-[#111318]">50 MB</span> / file (IndexedDB)
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('vault');
+              setSelectedCompetitionId(null);
+            }}
+            title={`${dynamicTeamMembers.length} anggota · ${isCloudMode ? 'tersinkron' : 'mode lokal'}`}
+            className="flex items-center gap-3 shrink-0"
+          >
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-faint">
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              {isCloudMode ? 'Tersinkron' : 'Lokal'}
             </span>
-          </div>
+            <span className="flex -space-x-2">
+              {dynamicTeamMembers.slice(0, 4).map((name, idx) => (
+                <span
+                  key={name}
+                  aria-hidden="true"
+                  className={`w-7 h-7 rounded-full border-2 border-black flex items-center justify-center text-[11px] font-semibold ${
+                    getMemberBadgeMeta(name, membersProfile[name], idx).bgClass
+                  }`}
+                >
+                  {name[0]?.toUpperCase()}
+                </span>
+              ))}
+            </span>
+            <span className="sr-only">Buka tim</span>
+          </button>
         </div>
-      </aside>
+      </header>
 
       {/* KONTEN UTAMA DENGAN TRANSISI PANEL */}
-      <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+      <main id="konten" tabIndex={-1} className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12 pb-32 md:pb-20 focus:outline-none">
         {loadingData ? (
-          <div className="h-96 flex flex-col items-center justify-center text-[#525866] gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-[#111318]" />
+          <div className="h-96 flex flex-col items-center justify-center text-subtle gap-3">
+            <Loader2 className="w-8 h-8 animate-spin text-ink" />
             <p className="font-mono text-xs tracking-wide">
               Menyinkronkan data Markas Lomba...
             </p>
@@ -310,6 +300,7 @@ export default function App() {
             >
               {activeTab === 'radar' && !selectedCompetition && (
                 <RadarLombaView
+                  upcomingCompetitions={upcomingCompetitions}
                   competitions={competitions}
                   teamMembers={dynamicTeamMembers}
                   membersProfile={membersProfile}
@@ -375,6 +366,41 @@ export default function App() {
           </AnimatePresence>
         )}
       </main>
+
+      {/* TAB BAR ala iOS untuk HP */}
+      <nav
+        aria-label="Menu utama"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black/80 backdrop-blur-xl border-t border-line/70 pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-4">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setSelectedCompetitionId(null);
+                }}
+                className={`relative flex flex-col items-center justify-center gap-1 h-[58px] text-[11px] ${
+                  isActive ? 'text-accent-700' : 'text-faint'
+                }`}
+              >
+                <Icon className="w-[22px] h-[22px]" />
+                <span>{item.short}</span>
+                {item.id === 'radar' && activeCompetitions.length > 0 && (
+                  <span className="absolute top-1.5 left-1/2 ml-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-on-accent text-[10px] leading-4 text-center tabular-nums">
+                    {activeCompetitions.length}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

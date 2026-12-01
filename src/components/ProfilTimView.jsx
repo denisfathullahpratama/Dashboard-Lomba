@@ -32,6 +32,7 @@ import {
 } from '../lib/storage';
 import { formatBytesToMB, generateImageThumbnail, slugifyFieldKey } from '../lib/utils';
 import { TactileButton } from './TactileButton';
+import { AlertDialog, Avatar, Dialog, FieldRow, PageHeader, Panel, Section, StatusDot, boxInputClass, fieldInputClass } from './ui';
 
 export function ProfilTimView({
   teamMembers = TEAM_MEMBERS,
@@ -59,6 +60,9 @@ export function ProfilTimView({
 
   // Konfirmasi hapus anggota
   const [confirmRemoveMember, setConfirmRemoveMember] = useState(null);
+
+  // Anggota yang sedang dibuka di panel detail
+  const [selectedMember, setSelectedMember] = useState(teamMembers[0]);
 
   // Hanya timpa draft anggota yang data tersimpannya benar-benar berubah,
   // supaya ketikan yang belum disimpan di kartu lain tidak hilang saat sinkron.
@@ -132,6 +136,7 @@ export function ProfilTimView({
 
       const nextOrder = [...teamMembers, cleanName];
       await saveMemberProfile(cleanName, newProfile, false);
+      setSelectedMember(cleanName);
       await saveTeamConfig({ memberOrder: nextOrder });
 
       setNewMemberName('');
@@ -286,72 +291,225 @@ export function ProfilTimView({
     setTimeout(() => setCopiedAllBio(false), 2500);
   };
 
+  const currentKey = teamMembers.includes(selectedMember) ? selectedMember : teamMembers[0];
+  const currentIdx = Math.max(0, teamMembers.indexOf(currentKey));
+  const current = draftProfiles[currentKey] || { id: currentKey };
+  const currentSaved = membersProfile[currentKey] || {};
+  const currentMeta = getMemberBadgeMeta(currentKey, current, currentIdx);
+  const currentHasKtm = Boolean(currentSaved.ktmFileId);
+  const isDirty = JSON.stringify(current) !== JSON.stringify(currentSaved);
+  const ktmReadyCount = teamMembers.filter((m) => membersProfile[m]?.ktmFileId).length;
+
   return (
-    <div className="space-y-6">
-      {/* HEADER PANEL PROFIL TIM */}
-      <div className="relative overflow-hidden rounded-3xl bg-white border border-[#E4E2DA] p-6 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <img
-            src="/assets/team-emblem.svg"
-            alt="Emblem Tim"
-            className="hidden sm:block w-14 h-14 shrink-0"
-          />
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F3F1EA] border border-[#DFDDD4] mb-2.5">
-              <Users className="w-3.5 h-3.5 text-lime-800" />
-              <span className="font-mono text-[11px] font-bold tracking-wider uppercase text-lime-900">
-                SQUAD ROSTER ({teamMembers.length} ORG) • BIODATA DINAMIS
-              </span>
-            </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111318] tracking-tight">
-              Profil Tim & Brankas KTM
-            </h2>
-            <p className="text-sm text-[#525866] mt-1 max-w-xl">
-              Tambah/kurangi anggota, sesuaikan kolom biodata kebutuhan lomba, dan simpan scan KTM permanen agar siap ditarik kapan saja.
-            </p>
-          </div>
-        </div>
+    <div className="space-y-10">
+      <PageHeader
+        eyebrow={`${teamMembers.length} anggota · ${ktmReadyCount} KTM siap`}
+        title="Tim"
+        subtitle="Biodata dan KTM tiap anggota, siap disalin ke formulir pendaftaran lomba."
+        actions={
+          <>
+            <TactileButton variant="secondary" onClick={handleCopyAllMembersBiodata}>
+              {copiedAllBio ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span>{copiedAllBio ? 'Tersalin' : 'Salin biodata tim'}</span>
+            </TactileButton>
+            <TactileButton variant="primary" onClick={() => setShowAddMemberModal(true)}>
+              <UserPlus className="w-4 h-4 text-on-accent" />
+              <span>Tambah anggota</span>
+            </TactileButton>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <TactileButton
-            variant="secondary"
-            size="sm"
+      <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
+        {/* DAFTAR ANGGOTA */}
+        <div className="space-y-3 lg:sticky lg:top-20">
+          <Panel as="ul" className="overflow-hidden divide-y divide-line/70">
+            {teamMembers.map((memberKey, idx) => {
+              const p = draftProfiles[memberKey] || {};
+              const meta = getMemberBadgeMeta(memberKey, p, idx);
+              const ready = Boolean(membersProfile[memberKey]?.ktmFileId);
+              const active = memberKey === currentKey;
+              return (
+                <li key={memberKey}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMember(memberKey)}
+                    aria-current={active ? 'true' : undefined}
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+                      active ? 'bg-surface-strong' : 'hover:bg-surface-soft'
+                    }`}
+                  >
+                    <Avatar name={memberKey} className={meta.bgClass} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold text-ink truncate">{memberKey}</span>
+                      <span className="block text-sm text-faint truncate">{meta.role}</span>
+                    </span>
+                    <StatusDot tone={ready ? 'ok' : 'warn'} />
+                    <span className="sr-only">{ready ? 'KTM siap' : 'KTM kosong'}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </Panel>
+          <button
+            type="button"
             onClick={() => setShowFieldsManager(!showFieldsManager)}
+            className="w-full flex items-center justify-between gap-3 px-4 min-h-[48px] rounded-2xl bg-canvas text-sm text-subtle hover:text-ink transition-colors"
           >
-            <SlidersHorizontal className="w-4 h-4 text-lime-700" />
-            <span>{showFieldsManager ? 'Tutup Kolom Biodata' : 'Atur Kolom Biodata'}</span>
-          </TactileButton>
-
-          <TactileButton
-            variant="secondary"
-            size="sm"
-            onClick={() => setShowAddMemberModal(true)}
-          >
-            <UserPlus className="w-4 h-4 text-emerald-700" />
-            <span>Tambah Anggota</span>
-          </TactileButton>
-
-          <TactileButton
-            variant="primary"
-            size="sm"
-            onClick={handleCopyAllMembersBiodata}
-          >
-            {copiedAllBio ? (
-              <>
-                <Check className="w-4 h-4 text-[#C8F558]" />
-                <span>Tersalin!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4 text-[#C8F558]" />
-                <span>Copy Biodata ({teamMembers.length} Org)</span>
-              </>
-            )}
-          </TactileButton>
+            <span className="inline-flex items-center gap-2.5">
+              <SlidersHorizontal className="w-4 h-4" />
+              Kolom biodata
+            </span>
+            <span className="text-faint tabular-nums">{biodataFields.length} kolom</span>
+          </button>
         </div>
+
+        {/* DETAIL ANGGOTA */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentKey}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-8 min-w-0"
+          >
+            <div className="flex items-center gap-5">
+              <Avatar name={currentKey} className={currentMeta.bgClass} size="w-20 h-20 text-3xl" />
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-[28px] sm:text-[34px] font-semibold text-ink leading-tight truncate">
+                  {current.namaLengkap || currentKey}
+                </h2>
+                <input
+                  type="text"
+                  aria-label={`Peran ${currentKey}`}
+                  value={current.role ?? currentMeta.role}
+                  onChange={(e) => handleFieldChange(currentKey, 'role', e.target.value)}
+                  placeholder="Peran di tim"
+                  className="mt-1 w-full bg-transparent text-[17px] text-subtle placeholder:text-ghost outline-none focus:text-ink"
+                />
+              </div>
+            </div>
+
+            <Section title="Biodata" id="biodata-title">
+              <Panel className="divide-y divide-line/70 overflow-hidden">
+                {biodataFields.map((field) => (
+                  <FieldRow key={field.key} label={field.label} htmlFor={`f-${currentKey}-${field.key}`}>
+                    <input
+                      id={`f-${currentKey}-${field.key}`}
+                      type={field.type || 'text'}
+                      value={current[field.key] || ''}
+                      onChange={(e) => handleFieldChange(currentKey, field.key, e.target.value)}
+                      placeholder={`Isi ${field.label.toLowerCase()}`}
+                      className={`${fieldInputClass} ${field.mono ? 'tabular-nums' : ''}`}
+                    />
+                  </FieldRow>
+                ))}
+              </Panel>
+            </Section>
+
+            <Section title="Kartu tanda mahasiswa" id="ktm-title">
+              <Panel className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+                {currentSaved.ktmThumbUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPreview(currentSaved.ktmFileId, `Scan KTM — ${currentKey}`)}
+                    className="shrink-0"
+                    aria-label={`Lihat KTM ${currentKey}`}
+                  >
+                    <img
+                      src={currentSaved.ktmThumbUrl}
+                      alt=""
+                      className="w-24 h-16 rounded-lg object-cover"
+                    />
+                  </button>
+                ) : (
+                  <span className="w-24 h-16 rounded-lg bg-surface flex items-center justify-center text-faint shrink-0">
+                    <IdCard className="w-6 h-6" />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-semibold text-ink truncate">
+                    {currentHasKtm ? currentSaved.ktmFileName : 'Belum ada scan KTM'}
+                  </p>
+                  <p className="mt-0.5 text-sm text-faint">
+                    {currentHasKtm
+                      ? `${formatBytesToMB(currentSaved.ktmSizeBytes)} · otomatis dipakai di semua lomba`
+                      : 'PDF, JPG, atau PNG, maksimal 50 MB'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {currentHasKtm && (
+                    <>
+                      <TactileButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onOpenPreview(currentSaved.ktmFileId, `Scan KTM — ${currentKey}`)}
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span>Lihat</span>
+                      </TactileButton>
+                      <TactileButton variant="ghost" size="sm" onClick={() => handleDeleteVaultKtm(currentKey)}>
+                        <Trash2 className="w-4 h-4 text-rose-700" />
+                        <span className="text-rose-700">Hapus</span>
+                      </TactileButton>
+                    </>
+                  )}
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[32px] px-3.5 rounded-full border border-accent-600/70 text-xs text-accent-700 hover:bg-surface transition active:scale-95">
+                    {uploadingKtmMember === currentKey ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    <span>{currentHasKtm ? 'Ganti' : 'Unggah KTM'}</span>
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                      disabled={uploadingKtmMember === currentKey}
+                      onChange={(e) => {
+                        if (e.target.files?.[0]) {
+                          handleUploadVaultKtm(currentKey, e.target.files[0]);
+                          e.target.value = '';
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </Panel>
+            </Section>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+              {teamMembers.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmRemoveMember(currentKey)}
+                  className="inline-flex items-center gap-2 min-h-[44px] text-sm text-rose-700 hover:text-rose-800"
+                >
+                  <UserMinus className="w-4 h-4" />
+                  Keluarkan {currentKey} dari tim
+                </button>
+              ) : (
+                <span />
+              )}
+              <TactileButton
+                variant="primary"
+                onClick={() => handleSaveProfile(currentKey)}
+                disabled={savingMember === currentKey || !isDirty}
+              >
+                {savingMember === currentKey ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 text-on-accent" />
+                )}
+                <span>{isDirty ? 'Simpan perubahan' : 'Tersimpan'}</span>
+              </TactileButton>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {/* PANEL KELOLA KOLOM BIODATA TIM */}
+      {/* KOLOM BIODATA */}
       <AnimatePresence>
         {showFieldsManager && (
           <motion.div
@@ -360,380 +518,117 @@ export function ProfilTimView({
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="bg-white border border-[#DCD9CE] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-display text-base font-bold text-[#111318]">
-                    Kelola Kolom Biodata Tiap Anggota
-                  </h3>
-                  <p className="text-xs text-[#525866]">
-                    Tambahkan field khusus (misal: NIK, Ukuran Kaos, Angkatan, LinkedIn) atau hapus kolom yang tidak diperlukan.
-                  </p>
-                </div>
-                <span className="font-mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#F3F1EA] text-[#111318]">
-                  {biodataFields.length} Kolom Aktif
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
+            <Section
+              title="Kolom biodata"
+              description="Kolom yang sama berlaku untuk semua anggota. Tambahkan misalnya NIK, angkatan, atau ukuran kaos."
+              id="kolom-title"
+              action={
+                <TactileButton variant="ghost" size="sm" onClick={() => setShowFieldsManager(false)}>
+                  <X className="w-4 h-4" />
+                  <span>Tutup</span>
+                </TactileButton>
+              }
+            >
+              <Panel className="divide-y divide-line/70 overflow-hidden">
                 {biodataFields.map((field) => (
-                  <div
-                    key={field.key}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-xs font-semibold text-[#111318]"
-                  >
-                    <span>{field.label}</span>
-                    {field.mono && (
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#EFECE4] text-[#525866]">
-                        MONO
-                      </span>
-                    )}
+                  <div key={field.key} className="flex items-center justify-between gap-3 px-4 min-h-[48px]">
+                    <span className="text-[15px] text-ink">{field.label}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveBiodataField(field.key)}
-                      title={`Hapus kolom ${field.label}`}
-                      className="text-[#7C8290] hover:text-rose-600 transition"
+                      aria-label={`Hapus kolom ${field.label}`}
+                      className="inline-flex items-center justify-center w-10 h-10 rounded-full text-faint hover:text-rose-700 hover:bg-surface transition"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
-              </div>
-
-              <form
-                onSubmit={handleAddBiodataField}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2 border-t border-[#F0EEE6]"
-              >
-                <input
-                  type="text"
-                  required
-                  value={newFieldLabel}
-                  onChange={(e) => setNewFieldLabel(e.target.value)}
-                  placeholder="Nama kolom baru (misal: Angkatan, NIK, Ukuran Kaos)"
-                  className="flex-1 px-3.5 py-2 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-xs text-[#111318] focus:border-[#111318] focus:outline-none"
-                />
-                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-xs font-medium text-[#374151] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={newFieldMono}
-                    onChange={(e) => setNewFieldMono(e.target.checked)}
-                    className="rounded accent-[#111318]"
-                  />
-                  <span>Font Monospace (ID/Nomor)</span>
-                </label>
-                <TactileButton type="submit" variant="primary" size="sm">
-                  <Plus className="w-3.5 h-3.5 text-[#C8F558]" />
-                  <span>Tambah Kolom</span>
-                </TactileButton>
-              </form>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* GRID KARTU ANGGOTA */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {teamMembers.map((memberKey, idx) => {
-          const profile = draftProfiles[memberKey] || { id: memberKey };
-          const savedProfile = membersProfile[memberKey] || {};
-          const hasKtm = Boolean(savedProfile.ktmFileId);
-          const meta = getMemberBadgeMeta(memberKey, profile, idx);
-
-          return (
-            <motion.div
-              key={memberKey}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.04, duration: 0.25 }}
-              className="bg-white border border-[#E4E2DA] rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-2 pb-3.5 border-b border-[#F0EEE6]">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-display font-extrabold text-base ring-1 shrink-0 ${meta.bgClass} ${meta.ringClass}`}
-                  >
-                    {memberKey[0]?.toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-display text-lg font-bold text-[#111318]">
-                        {memberKey}
-                      </h3>
-                      <input
-                        type="text"
-                        value={profile.role ?? meta.role}
-                        onChange={(e) => handleFieldChange(memberKey, 'role', e.target.value)}
-                        title="Klik untuk ubah peran anggota"
-                        className="font-metric text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#F3F1EA] text-[#374151] border border-[#E4E2DA] focus:border-[#111318] focus:outline-none w-40"
-                      />
-                    </div>
-                    <p className="font-mono text-[11px] text-[#646A78] mt-1 truncate">
-                      {profile.nim || 'NIM belum diisi'} • {profile.prodi || 'Prodi belum diisi'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {hasKtm ? (
-                    <span className="inline-flex items-center gap-1 font-metric text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>KTM Siap</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 font-metric text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      <span>KTM Kosong</span>
-                    </span>
-                  )}
-
-                  {teamMembers.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmRemoveMember(memberKey)}
-                      title={`Keluarkan ${memberKey} dari tim`}
-                      className="p-1.5 rounded-lg text-[#7C8290] hover:text-rose-600 hover:bg-rose-50 transition"
-                    >
-                      <UserMinus className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* DYNAMIC BIODATA FIELDS */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {biodataFields.map((field) => (
-                  <div key={field.key}>
-                    <label className="block text-[11px] font-semibold text-[#525866] mb-1">
-                      {field.label}
-                    </label>
-                    <input
-                      type={field.type || 'text'}
-                      value={profile[field.key] || ''}
-                      onChange={(e) =>
-                        handleFieldChange(memberKey, field.key, e.target.value)
-                      }
-                      placeholder={`Isi ${field.label}...`}
-                      className={`w-full px-3 py-2 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-xs text-[#111318] placeholder:text-[#9CA3AF] focus:border-[#111318] focus:outline-none ${
-                        field.mono ? 'font-mono font-medium' : ''
-                      }`}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {/* AREA SCAN KTM PERMANEN */}
-              <div className="p-3.5 rounded-2xl bg-[#FAF9F6] border border-[#E4E2DA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  {savedProfile.ktmThumbUrl ? (
-                    <img
-                      src={savedProfile.ktmThumbUrl}
-                      alt={`KTM ${memberKey}`}
-                      onClick={() =>
-                        onOpenPreview(savedProfile.ktmFileId, `Scan KTM — ${memberKey}`)
-                      }
-                      className="w-12 h-12 rounded-xl object-cover border border-[#DCD9CE] cursor-pointer"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-xl bg-white border border-[#DCD9CE] flex items-center justify-center text-[#7C8290]">
-                      <IdCard className="w-5 h-5" />
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-xs font-semibold text-[#111318]">
-                      {hasKtm ? savedProfile.ktmFileName : 'Scan KTM Belum Diunggah'}
-                    </p>
-                    <p className="font-mono text-[11px] text-[#646A78] mt-0.5">
-                      {hasKtm
-                        ? `${formatBytesToMB(savedProfile.ktmSizeBytes)} • Siap ditarik ke semua lomba`
-                        : 'PDF, JPG, atau PNG (Maks 50 MB)'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  {hasKtm && (
-                    <>
-                      <TactileButton
-                        variant="secondary"
-                        size="sm"
-                        onClick={() =>
-                          onOpenPreview(savedProfile.ktmFileId, `Scan KTM — ${memberKey}`)
-                        }
-                        title="Lihat KTM"
-                        className="!p-2"
-                      >
-                        <Eye className="w-4 h-4 text-[#111318]" />
-                      </TactileButton>
-                      <TactileButton
-                        variant="danger"
-                        size="sm"
-                        onClick={() => handleDeleteVaultKtm(memberKey)}
-                        title="Hapus KTM"
-                        className="!p-2"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </TactileButton>
-                    </>
-                  )}
-
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#F3F1EA] border border-[#DCD9CE] text-xs font-semibold text-[#111318] shadow-sm transition active:scale-95">
-                    {uploadingKtmMember === memberKey ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Upload className="w-3.5 h-3.5 text-lime-700" />
-                    )}
-                    <span>{hasKtm ? 'Ganti KTM' : 'Upload KTM'}</span>
-                    <input
-                      type="file"
-                      accept="image/*,application/pdf"
-                      className="hidden"
-                      disabled={uploadingKtmMember === memberKey}
-                      onChange={(e) => {
-                        if (e.target.files?.[0]) {
-                          handleUploadVaultKtm(memberKey, e.target.files[0]);
-                          e.target.value = '';
-                        }
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <TactileButton
-                  variant="emerald"
-                  size="sm"
-                  onClick={() => handleSaveProfile(memberKey)}
-                  disabled={savingMember === memberKey}
-                >
-                  {savingMember === memberKey ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  )}
-                  <span>Simpan Profil {memberKey}</span>
-                </TactileButton>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* MODAL TAMBAH ANGGOTA BARU */}
-      <AnimatePresence>
-        {showAddMemberModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowAddMemberModal(false)}
-            className="fixed inset-0 z-50 bg-[#111318]/45 backdrop-blur-sm flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white border border-[#E4E2DA] rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4"
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-[#EFECE4]">
-                <h3 className="font-display text-lg font-bold text-[#111318] flex items-center gap-2">
-                  <UserPlus className="w-5 h-5 text-emerald-700" />
-                  <span>Tambah Anggota Tim Baru</span>
-                </h3>
-                <button
-                  onClick={() => setShowAddMemberModal(false)}
-                  className="text-[#646A78] hover:text-[#111318]"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <form onSubmit={handleAddMember} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#374151] mb-1">
-                    Nama Panggilan / ID Anggota
-                  </label>
+                <form onSubmit={handleAddBiodataField} className="flex flex-col sm:flex-row sm:items-center gap-3 p-4">
                   <input
                     type="text"
                     required
-                    placeholder="Contoh: Bima, Raka, Sinta"
-                    value={newMemberName}
-                    onChange={(e) => setNewMemberName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
+                    value={newFieldLabel}
+                    onChange={(e) => setNewFieldLabel(e.target.value)}
+                    placeholder="Nama kolom baru"
+                    aria-label="Nama kolom baru"
+                    className={boxInputClass}
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#374151] mb-1">
-                    Peran / Divisi di Tim
+                  <label className="inline-flex items-center gap-2 text-sm text-subtle shrink-0 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newFieldMono}
+                      onChange={(e) => setNewFieldMono(e.target.checked)}
+                      className="accent-[#0a84ff] w-4 h-4"
+                    />
+                    Berisi angka/ID
                   </label>
-                  <input
-                    type="text"
-                    placeholder="Contoh: Hustler & Pitching"
-                    value={newMemberRole}
-                    onChange={(e) => setNewMemberRole(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-                  />
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <TactileButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setShowAddMemberModal(false)}
-                  >
-                    Batal
+                  <TactileButton type="submit" variant="primary">
+                    <Plus className="w-4 h-4 text-on-accent" />
+                    <span>Tambah kolom</span>
                   </TactileButton>
-                  <TactileButton type="submit" variant="primary" size="sm" disabled={addingMember}>
-                    {addingMember && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>Tambah ke Tim</span>
-                  </TactileButton>
-                </div>
-              </form>
-            </motion.div>
+                </form>
+              </Panel>
+            </Section>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* MODAL KONFIRMASI HAPUS ANGGOTA */}
-      <AnimatePresence>
-        {confirmRemoveMember && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setConfirmRemoveMember(null)}
-            className="fixed inset-0 z-50 bg-[#111318]/45 backdrop-blur-sm flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white border border-[#E4E2DA] rounded-3xl max-w-md w-full p-6 shadow-2xl"
-            >
-              <h3 className="font-display text-lg font-bold text-[#111318] flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600">
-                  <UserMinus className="w-5 h-5" />
-                </span>
-                <span>Keluarkan {confirmRemoveMember} dari Tim?</span>
-              </h3>
-              <p className="text-sm text-[#525866] mt-3 leading-relaxed">
-                Profil dan KTM milik <strong>{confirmRemoveMember}</strong> akan dihapus dari brankas tim.
-              </p>
-              <div className="flex justify-end gap-2.5 mt-6">
-                <TactileButton variant="secondary" onClick={() => setConfirmRemoveMember(null)}>
-                  Batal
-                </TactileButton>
-                <TactileButton
-                  variant="danger"
-                  onClick={() => handleRemoveMember(confirmRemoveMember)}
-                  className="!bg-rose-600 hover:!bg-rose-700 !text-white !border-rose-700"
-                >
-                  Ya, Keluarkan
-                </TactileButton>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* DIALOG TAMBAH ANGGOTA */}
+      <Dialog
+        open={showAddMemberModal}
+        onClose={() => setShowAddMemberModal(false)}
+        size="sm"
+        as="form"
+        onSubmit={handleAddMember}
+        title="Tambah anggota"
+        description="Biodata dan KTM bisa dilengkapi setelah anggota ditambahkan."
+        footer={
+          <>
+            <TactileButton variant="ghost" onClick={() => setShowAddMemberModal(false)}>
+              Batal
+            </TactileButton>
+            <TactileButton type="submit" variant="primary" disabled={addingMember}>
+              {addingMember && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>Tambah ke tim</span>
+            </TactileButton>
+          </>
+        }
+      >
+        <Panel className="bg-surface divide-y divide-line-strong/50 overflow-hidden">
+          <FieldRow label="Nama panggilan" htmlFor="new-member-name">
+            <input
+              id="new-member-name"
+              type="text"
+              required
+              autoFocus
+              placeholder="Bima"
+              value={newMemberName}
+              onChange={(e) => setNewMemberName(e.target.value)}
+              className={fieldInputClass}
+            />
+          </FieldRow>
+          <FieldRow label="Peran" htmlFor="new-member-role">
+            <input
+              id="new-member-role"
+              type="text"
+              placeholder="Hustler & pitching"
+              value={newMemberRole}
+              onChange={(e) => setNewMemberRole(e.target.value)}
+              className={fieldInputClass}
+            />
+          </FieldRow>
+        </Panel>
+      </Dialog>
+
+      {/* KONFIRMASI KELUARKAN ANGGOTA */}
+      <AlertDialog
+        open={Boolean(confirmRemoveMember)}
+        onCancel={() => setConfirmRemoveMember(null)}
+        onConfirm={() => handleRemoveMember(confirmRemoveMember)}
+        title={`Keluarkan ${confirmRemoveMember || ''}?`}
+        message="Biodata dan KTM anggota ini ikut terhapus dari tim."
+        confirmLabel="Keluarkan"
+      />
     </div>
   );
 }

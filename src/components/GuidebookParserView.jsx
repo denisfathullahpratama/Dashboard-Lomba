@@ -36,6 +36,7 @@ import {
 import { GuidebookFindings, GuidebookRequirementSource } from './GuidebookFindings';
 import { LineupSelectorPanel } from './LineupSelectorPanel';
 import { TactileButton } from './TactileButton';
+import { FieldRow, PageHeader, Panel, Section, fieldInputClass } from './ui';
 
 function normalizeGuidebookFile(file) {
   if (GUIDEBOOK_FILE_TYPES.includes(file.type)) return file;
@@ -486,160 +487,35 @@ export function GuidebookParserView({
     setParsedPreview({ ...parsedPreview, berkas: updated });
   };
 
+  const selectedModelLabel = GEMINI_MODELS.find((m) => m.id === selectedModel)?.label || selectedModel;
+
   return (
-    <div className="space-y-6">
-      {/* HEADER PANEL */}
-      <div className="rounded-3xl bg-white border border-[#E4E2DA] p-6 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            {hasApiKey ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[11px] font-bold text-emerald-800">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                GEMINI AI AKTIF ({selectedModel})
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 font-mono text-[11px] font-bold text-amber-800">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                API KEY KOSONG (MODE REGEX LOKAL)
-              </span>
-            )}
-          </div>
+    <div className="max-w-3xl mx-auto space-y-10">
+      <PageHeader
+        eyebrow={hasApiKey ? `Gemini aktif · ${selectedModelLabel}` : 'Mode lokal · tanpa API key'}
+        title="Bedah Guidebook"
+        subtitle="Tempel teks atau lampirkan PDF dan poster lomba. Checklist berkas, deadline, dan aturan disusun otomatis."
+      />
 
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111318] tracking-tight">
-            Bedah Guidebook AI
-          </h2>
-          <p className="text-sm text-[#525866] mt-1.5 max-w-2xl leading-relaxed">
-            Tambahkan PDF, poster, screenshot, atau teks untuk menyusun checklist, timeline, dan aturan pengumpulan lomba.
-          </p>
-        </div>
-
-        {/* KREDENSIAL & PILIH MODEL GEMINI */}
-        <div className="w-full lg:w-80 space-y-2.5 shrink-0">
-          <div>
-            <label className="flex items-center justify-between font-metric text-[11px] font-bold uppercase tracking-wider text-[#525866] mb-1">
-              <span className="inline-flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-lime-700" />
-                Gemini API Key
-              </span>
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-emerald-700 hover:underline normal-case font-semibold"
-              >
-                Ambil Key Gratis ↗
-              </a>
+      {/* KOMPOSER: teks + lampiran */}
+      <div onPaste={handlePaste} className="space-y-8">
+        <fieldset disabled={isBusy} className="min-w-0 space-y-8">
+          <Panel className="overflow-hidden focus-within:ring-2 focus-within:ring-accent-200 transition">
+            <label htmlFor="guidebook-text" className="sr-only">
+              Teks guidebook atau broadcast lomba
             </label>
-            <input
-              type="password"
-              disabled={isBusy}
-              aria-label="Gemini API Key"
-              value={geminiApiKey}
-              onChange={(e) => handleApiKeyChange(e.target.value)}
-              placeholder="Tempel AIza... agar pakai Gemini AI asli"
-              className="w-full px-3.5 py-2 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] font-mono text-xs text-[#111318] placeholder:text-[#9CA3AF] focus:border-[#111318] focus:outline-none"
+            <textarea
+              id="guidebook-text"
+              rows={9}
+              value={guidebookText}
+              onChange={(e) => setGuidebookText(e.target.value)}
+              placeholder="Tempel isi guidebook di sini: syarat administrasi, format nama file, timeline… Screenshot bisa ditempel langsung dengan Ctrl+V."
+              className="block w-full resize-y bg-transparent px-5 pt-5 pb-3 text-[17px] leading-[1.5] text-ink placeholder:text-ghost outline-none"
             />
-          </div>
-
-          <div>
-            <label className="flex items-center gap-1.5 font-metric text-[11px] font-bold uppercase tracking-wider text-[#525866] mb-1">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-lime-700" />
-              <span>Model Gemini</span>
-            </label>
-            <select
-              value={selectedModel}
-              disabled={isBusy}
-              aria-label="Model Gemini"
-              onChange={(e) => handleModelChange(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-xs font-semibold text-[#111318] focus:border-[#111318] focus:outline-none"
-            >
-              {GEMINI_MODELS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          {hasApiKey && (
-            <label className="block text-xs font-semibold text-[#525866]">
-              Mode analisis
-              <select
-                value={analysisMode}
-                disabled={isBusy}
-                onChange={(event) => setAnalysisMode(event.target.value)}
-                className="mt-1 w-full px-3 py-2 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-xs text-[#111318]"
-              >
-                <option value="quick">Cepat</option>
-                <option value="deep">Deep Audit</option>
-              </select>
-            </label>
-          )}
-        </div>
-      </div>
-
-      {/* BANNER PERINGATAN JIKA BELUM ADA API KEY */}
-      {!hasApiKey && (
-        <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-3 text-xs text-amber-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <p className="leading-relaxed">Masukkan Gemini API Key untuk membaca PDF dan gambar. Ekstraksi lokal tersedia untuk teks tempel.</p>
-        </div>
-      )}
-
-      {/* FORM INPUT GUIDEBOOK */}
-      <div onPaste={handlePaste} className="bg-white border border-[#E4E2DA] rounded-3xl p-6 space-y-5 shadow-sm">
-        <fieldset disabled={isBusy} className="min-w-0 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                Nama Tim (Otomatis disisipkan ke format nama file)
-              </label>
-              <input
-                type="text"
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Contoh: Ok Champ!"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-                PIC / Penanggung Jawab Lomba
-              </label>
-              <select
-                value={selectedPic}
-                onChange={(e) => setSelectedPic(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
-              >
-                {teamMembers.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-              Fokus / Catatan Khusus untuk AI (Opsional — sangat berguna jika 1 guidebook punya banyak cabang lomba)
-            </label>
-            <input
-              type="text"
-              value={customInstruction}
-              onChange={(e) => setCustomInstruction(e.target.value)}
-              placeholder="Contoh: Fokus bedah hanya divisi UI/UX saja, dan ambil deadline Gelombang 2"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] placeholder:text-[#9CA3AF] focus:border-[#111318] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-              Lampiran guidebook
-            </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FAF9F6] hover:bg-[#F3F1EA] border border-[#DCD9CE] text-xs font-semibold text-[#111318] transition active:scale-95">
-                <FilePlus2 className="w-4 h-4 text-lime-700" />
-                <span>Pilih File PDF / Gambar</span>
+            <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
+              <label className="cursor-pointer inline-flex items-center gap-2 min-h-[40px] sm:min-h-[36px] px-3.5 rounded-full bg-surface hover:bg-surface-strong text-sm text-ink transition active:scale-95">
+                <FilePlus2 className="w-4 h-4 text-accent-700" />
+                <span>Lampirkan PDF atau gambar</span>
                 <input
                   type="file"
                   accept={GUIDEBOOK_FILE_TYPES.join(',')}
@@ -648,60 +524,144 @@ export function GuidebookParserView({
                   onChange={handleFileChange}
                 />
               </label>
-              <span className="text-xs text-[#525866]">Maks. 50 MB per file. Tempel screenshot dengan Ctrl+V di kolom teks.</span>
               {uploadedDocs.map(({ id, file }) => (
-                <div key={id} className="inline-flex max-w-full items-center gap-2 px-3 py-1.5 rounded-lg bg-lime-100 border border-lime-300 font-mono text-xs text-lime-900">
-                  <FileText className="w-3.5 h-3.5" />
-                  <span className="break-all">
-                    {file.name} ({formatBytesToMB(file.size)})
-                  </span>
+                <span
+                  key={id}
+                  className="inline-flex max-w-full items-center gap-2 min-h-[36px] pl-3 pr-1 rounded-full bg-accent-50 text-sm text-accent-900"
+                >
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{file.name}</span>
+                  <span className="text-accent-700 tabular-nums shrink-0">{formatBytesToMB(file.size)}</span>
                   <button
                     type="button"
                     aria-label={`Hapus lampiran ${file.name}`}
                     onClick={() => setUploadedDocs((prev) => prev.filter((doc) => doc.id !== id))}
-                    className="text-lime-700 hover:text-[#111318] ml-1"
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-accent-100"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
-                </div>
+                </span>
               ))}
+              <span className="ml-auto text-xs text-faint">Maks. 50 MB per file</span>
             </div>
-          </div>
+          </Panel>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#374151] mb-1.5">
-              Teks guidebook atau broadcast lomba
-            </label>
-            <textarea
-              rows={6}
-              value={guidebookText}
-              onChange={(e) => setGuidebookText(e.target.value)}
-              placeholder="Tempelkan isi guidebook, syarat administrasi (follow IG, twibbon, KTM, lembar orisinalitas), ketentuan format penamaan file, dan timeline lomba..."
-              className="w-full p-4 rounded-2xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] placeholder:text-[#9CA3AF] focus:border-[#111318] focus:outline-none leading-relaxed"
-            />
-          </div>
+          <Section title="Detail lomba" id="detail-lomba-title">
+            <Panel className="divide-y divide-line/70 overflow-hidden">
+              <FieldRow label="Nama tim" htmlFor="gb-team">
+                <input
+                  id="gb-team"
+                  type="text"
+                  value={teamName}
+                  onChange={(e) => setTeamName(e.target.value)}
+                  placeholder="Ok Champ!"
+                  className={fieldInputClass}
+                />
+              </FieldRow>
+              <FieldRow label="PIC lomba" htmlFor="gb-pic">
+                <select
+                  id="gb-pic"
+                  value={selectedPic}
+                  onChange={(e) => setSelectedPic(e.target.value)}
+                  className={`${fieldInputClass} cursor-pointer`}
+                >
+                  {teamMembers.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </FieldRow>
+              <FieldRow label="Fokus untuk AI" htmlFor="gb-focus">
+                <input
+                  id="gb-focus"
+                  type="text"
+                  value={customInstruction}
+                  onChange={(e) => setCustomInstruction(e.target.value)}
+                  placeholder="Opsional, misalnya: hanya divisi UI/UX, gelombang 2"
+                  className={fieldInputClass}
+                />
+              </FieldRow>
+            </Panel>
+          </Section>
 
+          <Section
+            title="Gemini"
+            id="gemini-title"
+            description={hasApiKey ? undefined : 'Tanpa API key, hanya teks tempel yang bisa dibaca (ekstraksi lokal).'}
+            action={
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-accent-700 hover:underline"
+              >
+                Ambil API key gratis ↗
+              </a>
+            }
+          >
+            <Panel className="divide-y divide-line/70 overflow-hidden">
+              <FieldRow label="API key" htmlFor="gb-key">
+                <input
+                  id="gb-key"
+                  type="password"
+                  value={geminiApiKey}
+                  onChange={(e) => handleApiKeyChange(e.target.value)}
+                  placeholder="Tempel AIza…"
+                  className={fieldInputClass}
+                />
+              </FieldRow>
+              <FieldRow label="Model" htmlFor="gb-model">
+                <select
+                  id="gb-model"
+                  value={selectedModel}
+                  onChange={(e) => handleModelChange(e.target.value)}
+                  className={`${fieldInputClass} cursor-pointer`}
+                >
+                  {GEMINI_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </FieldRow>
+              {hasApiKey && (
+                <FieldRow label="Mode analisis" htmlFor="gb-mode">
+                  <select
+                    id="gb-mode"
+                    value={analysisMode}
+                    onChange={(event) => setAnalysisMode(event.target.value)}
+                    className={`${fieldInputClass} cursor-pointer`}
+                  >
+                    <option value="quick">Cepat</option>
+                    <option value="deep">Audit mendalam</option>
+                  </select>
+                </FieldRow>
+              )}
+            </Panel>
+          </Section>
         </fieldset>
 
-        {parseError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{parseError}</p>}
+        {parseError && (
+          <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            {parseError}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-end gap-3">
           {isParsing && (
             <>
-              <p role="status" className="mr-auto flex items-center gap-2 text-sm text-[#525866]">
+              <p role="status" className="mr-auto flex items-center gap-2 text-sm text-subtle">
                 <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
                 {parseStage}
               </p>
-              <TactileButton variant="secondary" size="sm" onClick={cancelParse}>Batal</TactileButton>
+              <TactileButton variant="ghost" onClick={cancelParse}>
+                Batal
+              </TactileButton>
             </>
           )}
-          <TactileButton
-            variant="primary"
-            size="lg"
-            onClick={() => handleParse()}
-            disabled={isBusy}
-          >
-            <Sparkles className="w-4 h-4 text-[#C8F558]" />
-            <span>{hasApiKey ? 'Bedah dengan Gemini' : 'Ekstrak teks lokal'}</span>
+          <TactileButton variant="primary" size="lg" onClick={() => handleParse()} disabled={isBusy}>
+            <Sparkles className="w-4 h-4 text-on-accent" />
+            <span>{hasApiKey ? 'Bedah dengan Gemini' : 'Ekstrak teks'}</span>
           </TactileButton>
         </div>
       </div>
@@ -714,18 +674,18 @@ export function GuidebookParserView({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-            className="bg-white border-2 border-[#111318] rounded-3xl p-6 space-y-6 shadow-lg"
+            className="bg-canvas rounded-2xl p-6 sm:p-8 space-y-6 ring-1 ring-accent-600/40"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#EFECE4]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line-soft">
               <div>
                 <span
-                  className={`font-mono text-[11px] font-bold uppercase tracking-wider ${
+                  className={`text-[11px] font-bold uppercase tracking-wider ${
                     lastEngineUsed !== 'local' ? 'text-emerald-700' : 'text-amber-700'
                   }`}
                 >
                   {lastEngineUsed === 'local' ? 'Hasil ekstraksi teks lokal' : lastEngineUsed}
                 </span>
-                <h3 className="font-display text-xl font-bold text-[#111318] mt-0.5">
+                <h3 className="font-display text-xl font-bold text-ink mt-0.5">
                   Tentukan Lineup Anggota & Verifikasi Syarat
                 </h3>
               </div>
@@ -744,7 +704,7 @@ export function GuidebookParserView({
             </div>
 
             {analyzedSource.files.length > 0 && (
-              <p className="text-xs text-[#525866]">
+              <p className="text-xs text-subtle">
                 Lampiran yang ikut tersimpan di browser ini: {analyzedSource.files.map((file) => file.name).join(', ')}
               </p>
             )}
@@ -764,7 +724,7 @@ export function GuidebookParserView({
                   if (instruction) handleParse({ instruction });
                 }}
               >
-                <label className="flex-1 min-w-52 text-xs font-semibold text-[#374151]">
+                <label className="flex-1 min-w-52 text-xs font-semibold text-body">
                   Revisi cepat dengan AI
                   <input
                     type="text"
@@ -772,7 +732,7 @@ export function GuidebookParserView({
                     disabled={isBusy}
                     onChange={(event) => setRevisionInstruction(event.target.value)}
                     placeholder="Contoh: fokus ke Gelombang 2"
-                    className="mt-1 block w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm"
+                    className="mt-1 block w-full px-3.5 py-2.5 rounded-xl bg-surface border border-transparent text-sm"
                   />
                 </label>
                 <TactileButton type="submit" variant="secondary" disabled={isBusy || !revisionInstruction.trim()}>
@@ -783,12 +743,12 @@ export function GuidebookParserView({
                 )}
               </form>
             )}
-            {canRevise && isParsing && <p className="text-xs text-[#525866]">{parseStage}</p>}
+            {canRevise && isParsing && <p className="text-xs text-subtle">{parseStage}</p>}
             {canRevise && parseError && <p className="text-xs text-rose-800">{parseError}</p>}
 
             <fieldset disabled={isBusy} className="min-w-0 space-y-6">
               {lastEngineUsed !== 'local' && (
-                <p className="text-xs text-[#525866]">
+                <p className="text-xs text-subtle">
                   {parsedPreview.max_members_guidebook
                     ? `Batas anggota di guidebook: ${parsedPreview.max_members_guidebook} orang.`
                     : 'Batas anggota belum ditemukan di sumber.'}
@@ -808,7 +768,7 @@ export function GuidebookParserView({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#525866] mb-1">
+                  <label className="block text-xs font-semibold text-subtle mb-1">
                     Nama Lomba
                   </label>
                   <input
@@ -817,12 +777,12 @@ export function GuidebookParserView({
                     onChange={(e) =>
                       setParsedPreview({ ...parsedPreview, nama_lomba: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-transparent text-sm text-ink"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#525866] mb-1">
+                    <label className="block text-xs font-semibold text-subtle mb-1">
                       Deadline Radar
                     </label>
                     <input
@@ -831,20 +791,20 @@ export function GuidebookParserView({
                       onChange={(e) =>
                         setParsedPreview({ ...parsedPreview, deadline: e.target.value })
                       }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] font-mono text-sm text-[#111318]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-transparent font-mono text-sm text-ink"
                     />
                     {!parsedPreview.deadline && (
-                      <p className="mt-1 text-xs text-[#525866]">Tanggal belum ditetapkan.</p>
+                      <p className="mt-1 text-xs text-subtle">Tanggal belum ditetapkan.</p>
                     )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#525866] mb-1">
+                    <label className="block text-xs font-semibold text-subtle mb-1">
                       PIC Lomba
                     </label>
                     <select
                       value={parsedPreview.pic}
                       onChange={(e) => setParsedPreview({ ...parsedPreview, pic: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-transparent text-sm text-ink"
                     >
                       {(parsedPreview.participants || teamMembers).map((m) => (
                         <option key={m} value={m}>
@@ -855,7 +815,7 @@ export function GuidebookParserView({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#525866] mb-1">
+                  <label className="block text-xs font-semibold text-subtle mb-1">
                     Link Submit
                   </label>
                   <input
@@ -864,11 +824,11 @@ export function GuidebookParserView({
                     onChange={(e) =>
                       setParsedPreview({ ...parsedPreview, link_submit: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-transparent text-sm text-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#525866] mb-1">
+                  <label className="block text-xs font-semibold text-subtle mb-1">
                     Link Guidebook
                   </label>
                   <input
@@ -877,13 +837,13 @@ export function GuidebookParserView({
                     onChange={(e) =>
                       setParsedPreview({ ...parsedPreview, link_guidebook: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-transparent text-sm text-ink"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#525866] mb-1">
+                <label className="block text-xs font-semibold text-subtle mb-1">
                   Ringkasan Aturan Teknis
                 </label>
                 <textarea
@@ -892,13 +852,13 @@ export function GuidebookParserView({
                   onChange={(e) =>
                     setParsedPreview({ ...parsedPreview, ringkasan_aturan: e.target.value })
                   }
-                  className="w-full p-3.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] leading-relaxed"
+                  className="w-full p-3.5 rounded-xl bg-surface border border-transparent text-sm text-ink leading-relaxed"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <label className="font-metric text-xs font-bold uppercase tracking-wider text-[#374151]">
+                  <label className="font-metric text-xs font-bold uppercase tracking-wider text-body">
                     Daftar Berkas & Format Penamaan ({parsedPreview.berkas.length} Item)
                   </label>
                   <TactileButton
@@ -906,7 +866,7 @@ export function GuidebookParserView({
                     size="sm"
                     onClick={addEmptyPreviewBerkas}
                   >
-                    <Plus className="w-3.5 h-3.5 text-lime-700" />
+                    <Plus className="w-3.5 h-3.5 text-accent-700" />
                     <span>Tambah Item</span>
                   </TactileButton>
                 </div>
@@ -915,21 +875,21 @@ export function GuidebookParserView({
                   {parsedPreview.berkas.map((b, idx) => (
                     <div
                       key={b.id || idx}
-                      className="p-4 rounded-xl bg-[#FAF9F6] border border-[#E4E2DA] grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+                      className="p-4 rounded-xl bg-surface-soft border border-line grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
                     >
                       <div className="md:col-span-3">
-                        <label className="block text-[11px] text-[#646A78] mb-1">
+                        <label className="block text-[11px] text-faint mb-1">
                           Nama Berkas
                         </label>
                         <input
                           type="text"
                           value={b.nama_berkas}
                           onChange={(e) => updatePreviewBerkas(idx, 'nama_berkas', e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg bg-white border border-[#DCD9CE] text-xs text-[#111318]"
+                          className="w-full px-3 py-2 rounded-lg bg-surface border border-transparent text-xs text-ink"
                         />
                       </div>
                       <div className="md:col-span-4">
-                        <label className="block text-[11px] text-[#646A78] mb-1">
+                        <label className="block text-[11px] text-faint mb-1">
                           Format Penamaan
                         </label>
                         <input
@@ -938,24 +898,24 @@ export function GuidebookParserView({
                           onChange={(e) =>
                             updatePreviewBerkas(idx, 'format_penamaan', e.target.value)
                           }
-                          className="w-full px-3 py-2 rounded-lg bg-white border border-[#DCD9CE] text-xs font-mono text-emerald-800"
+                          className="w-full px-3 py-2 rounded-lg bg-surface border border-transparent text-xs font-mono text-emerald-800"
                         />
                       </div>
                       <div className="md:col-span-2">
-                        <label className="block text-[11px] text-[#646A78] mb-1">
+                        <label className="block text-[11px] text-faint mb-1">
                           Sifat Slot
                         </label>
                         <select
                           value={b.sifat}
                           onChange={(e) => updatePreviewBerkas(idx, 'sifat', e.target.value)}
-                          className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#DCD9CE] text-xs text-[#111318]"
+                          className="w-full px-2.5 py-2 rounded-lg bg-surface border border-transparent text-xs text-ink"
                         >
                           <option value="Per Tim">Per Tim (1 File)</option>
                           <option value="Per Orang">Per Orang (Roster)</option>
                         </select>
                       </div>
                       <div className="md:col-span-2">
-                        <label className="block text-[11px] text-[#646A78] mb-1">
+                        <label className="block text-[11px] text-faint mb-1">
                           Max Size
                         </label>
                         <input
@@ -963,14 +923,14 @@ export function GuidebookParserView({
                           value={b.max_size}
                           placeholder="Belum diketahui"
                           onChange={(e) => updatePreviewBerkas(idx, 'max_size', e.target.value)}
-                          className="w-full px-2.5 py-2 rounded-lg bg-white border border-[#DCD9CE] font-mono text-xs text-[#111318]"
+                          className="w-full px-2.5 py-2 rounded-lg bg-surface border border-transparent font-mono text-xs text-ink"
                         />
                       </div>
                       <div className="md:col-span-1 flex justify-end">
                         <button
                           type="button"
                           onClick={() => removePreviewBerkas(idx)}
-                          className="p-2 rounded-lg text-[#7C8290] hover:text-rose-600 hover:bg-rose-50"
+                          className="p-2 rounded-lg text-faint hover:text-rose-700 hover:bg-rose-50"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

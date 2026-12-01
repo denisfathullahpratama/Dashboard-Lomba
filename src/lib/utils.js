@@ -38,34 +38,34 @@ export function getDeadlineBadge(daysLeft) {
     return {
       label: `LEWAT ${Math.abs(daysLeft)}H`,
       tone: 'muted',
-      className: 'bg-[#EFECE4] text-[#646A78] border-[#DCD9CE]'
+      className: 'bg-transparent text-ghost border-line-strong'
     };
   }
   if (daysLeft === 0) {
     return {
       label: 'HARI INI!',
       tone: 'critical',
-      className: 'bg-rose-100 text-rose-800 border-rose-300'
+      className: 'bg-rose-400 text-on-accent border-transparent'
     };
   }
   if (daysLeft <= 3) {
     return {
       label: `H-${daysLeft}`,
       tone: 'urgent',
-      className: 'bg-rose-50 text-rose-700 border-rose-200'
+      className: 'bg-rose-400 text-on-accent border-transparent'
     };
   }
   if (daysLeft <= 7) {
     return {
       label: `H-${daysLeft}`,
       tone: 'warning',
-      className: 'bg-amber-50 text-amber-800 border-amber-200'
+      className: 'bg-transparent text-amber-700 border-amber-300'
     };
   }
   return {
     label: `H-${daysLeft}`,
     tone: 'safe',
-    className: 'bg-lime-100 text-lime-900 border-lime-300'
+    className: 'bg-surface text-faint border-transparent'
   };
 }
 

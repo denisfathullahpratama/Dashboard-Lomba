@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Users, CheckCircle2, Lock, UserPlus } from 'lucide-react';
+import { CheckCircle2, Lock } from 'lucide-react';
 import { TEAM_MEMBERS, getMemberBadgeMeta } from '../lib/constants';
 
 export function LineupSelectorPanel({
@@ -48,133 +48,84 @@ export function LineupSelectorPanel({
   };
 
   return (
-    <div
-      className={`rounded-2xl border border-[#DFDDD4] bg-[#F8F7F3] ${
-        compact ? 'p-4' : 'p-5'
-      } space-y-4`}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <span className="font-metric text-[11px] font-bold uppercase tracking-[0.12em] text-lime-800 flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5" />
-            <span>Batas Maksimal & Lineup Peserta</span>
-          </span>
-          <p className="text-xs text-[#525866] mt-1">
-            Tentukan kuota anggota dari guidebook lalu pilih siapa saja yang turun di lomba ini.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <span className="text-xs text-[#525866] font-medium">Kuota:</span>
-          <div className="inline-flex rounded-xl bg-white p-1 border border-[#DCD9CE] shadow-sm">
-            {maxQuotaOptions.map((num) => {
-              const active = safeMax === num;
-              const disabledOpt = num > pool.length;
-              return (
-                <motion.button
-                  key={num}
-                  type="button"
-                  disabled={disabledOpt}
-                  whileTap={disabledOpt ? undefined : { scale: 0.94 }}
-                  onClick={() => handleMaxSelect(num)}
-                  className={`relative px-2.5 py-1 rounded-lg font-metric text-xs font-bold transition-colors ${
-                    disabledOpt
-                      ? 'text-slate-300 cursor-not-allowed'
-                      : active
-                      ? 'text-white'
-                      : 'text-[#525866] hover:text-[#111318]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId={`quota-pill-${layoutScope}`}
-                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-[#111318]"
-                    />
-                  )}
-                  <span className="relative z-10">{num} Org</span>
-                </motion.button>
-              );
-            })}
-          </div>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <p className="text-sm font-semibold text-subtle">
+          Lineup · {safeParticipants.length} dari {safeMax} orang
+        </p>
+        <div role="radiogroup" aria-label="Kuota anggota" className="inline-flex rounded-full bg-surface-strong/70 p-0.5">
+          {maxQuotaOptions.map((num) => {
+            const active = safeMax === num;
+            const disabledOpt = num > pool.length;
+            return (
+              <button
+                key={num}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={disabledOpt}
+                onClick={() => handleMaxSelect(num)}
+                className={`relative min-w-[40px] h-8 px-2.5 rounded-full text-[13px] tabular-nums transition-colors ${
+                  disabledOpt ? 'text-ghost/50 cursor-not-allowed' : active ? 'text-ink' : 'text-faint hover:text-ink'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={`quota-pill-${layoutScope}`}
+                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-ghost/40"
+                  />
+                )}
+                <span className="relative z-10">{num}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* CHIP PEMILIH ANGGOTA */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <ul className={`rounded-2xl ${compact ? 'bg-surface' : 'bg-canvas'} divide-y divide-line-strong/50 overflow-hidden`}>
         {pool.map((member, idx) => {
           const isSelected = safeParticipants.includes(member);
           const isLocked = !isSelected && isQuotaFull;
           const meta = getMemberBadgeMeta(member, membersProfile[member], idx);
-
           return (
-            <motion.button
-              key={member}
-              type="button"
-              disabled={isLocked}
-              whileHover={isLocked ? undefined : { y: -1.5 }}
-              whileTap={isLocked ? undefined : { scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 460, damping: 28 }}
-              onClick={() => handleToggleMember(member)}
-              className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left transition-all ${
-                isSelected
-                  ? 'bg-lime-100/80 border-lime-500 text-[#111318] shadow-sm'
-                  : isLocked
-                  ? 'bg-[#EFECE4]/60 border-[#E4E2DA] text-[#9CA3AF] cursor-not-allowed'
-                  : 'bg-white border-[#DCD9CE] text-[#111318] hover:border-[#111318]/40'
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
+            <li key={member}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={isSelected}
+                disabled={isLocked}
+                onClick={() => handleToggleMember(member)}
+                className={`w-full flex items-center gap-3 px-4 min-h-[52px] text-left transition-colors ${
+                  isLocked ? 'opacity-40 cursor-not-allowed' : 'hover:bg-surface-strong/60'
+                }`}
+              >
                 <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{
-                    backgroundColor: isSelected
-                      ? meta.accent
-                      : isLocked
-                      ? '#D1D5DB'
-                      : '#9CA3AF'
-                  }}
-                />
-                <span className="text-xs font-bold truncate">{member}</span>
-              </div>
-              {isSelected ? (
-                <CheckCircle2 className="w-4 h-4 text-lime-700 shrink-0" />
-              ) : isLocked ? (
-                <Lock className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
-              ) : (
-                <UserPlus className="w-3.5 h-3.5 text-[#7C8290] shrink-0" />
-              )}
-            </motion.button>
+                  aria-hidden="true"
+                  className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0 ${meta.bgClass}`}
+                >
+                  {member[0]?.toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] text-ink truncate">{member}</span>
+                  <span className="block text-xs text-faint truncate">{meta.role}</span>
+                </span>
+                {isSelected ? (
+                  <CheckCircle2 className="w-[22px] h-[22px] text-accent-700 shrink-0" />
+                ) : isLocked ? (
+                  <Lock className="w-4 h-4 text-faint shrink-0" />
+                ) : (
+                  <span aria-hidden="true" className="w-[22px] h-[22px] rounded-full border-2 border-ghost/60 shrink-0" />
+                )}
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
-      {/* INDIKATOR KUOTA & PESAN KUNCI */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-[#E4E2DA] text-xs">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={`font-mono px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-              isQuotaFull
-                ? 'bg-lime-100 text-lime-900 border-lime-300'
-                : 'bg-amber-50 text-amber-800 border-amber-200'
-            }`}
-          >
-            TERPILIH: {safeParticipants.length}/{safeMax}
-          </span>
-          <span className="text-[#111318] font-semibold">
-            {safeParticipants.join(' • ')}
-          </span>
-        </div>
-
-        {isQuotaFull && safeMax < pool.length && (
-          <span className="text-[11px] text-amber-800 flex items-center gap-1 font-medium">
-            <Lock className="w-3 h-3 shrink-0" />
-            <span>
-              Kuota {safeMax} org penuh — nonaktifkan 1 anggota untuk ganti.
-            </span>
-          </span>
-        )}
-      </div>
+      {isQuotaFull && safeMax < pool.length && (
+        <p className="px-1 text-xs text-faint">Kuota penuh. Lepas satu anggota untuk mengganti.</p>
+      )}
     </div>
   );
 }

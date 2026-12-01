@@ -7,7 +7,7 @@ export function GuidebookFindings({ result, onSelectDivision, disabled }) {
   }
 
   return (
-    <div className="grid gap-4 text-sm text-[#374151] sm:grid-cols-2">
+    <div className="grid gap-4 text-sm text-body sm:grid-cols-2">
       {divisi_terdeteksi.length > 0 && (
         <section className="sm:col-span-2">
           <h4 className="font-bold mb-2">{onSelectDivision ? 'Bedah ulang per divisi' : 'Divisi terdeteksi'}</h4>
@@ -19,12 +19,12 @@ export function GuidebookFindings({ result, onSelectDivision, disabled }) {
                     type="button"
                     disabled={disabled}
                     onClick={() => onSelectDivision(division)}
-                    className="rounded-lg border border-lime-300 bg-lime-50 px-3 py-1 font-semibold text-lime-900 hover:bg-lime-100 disabled:opacity-50"
+                    className="rounded-lg border border-accent-300 bg-accent-50 px-3 py-1 font-semibold text-accent-900 hover:bg-accent-100 disabled:opacity-50"
                   >
                     {division}
                   </button>
                 ) : (
-                  <span className="inline-block rounded-lg bg-[#F3F1EA] px-3 py-1">{division}</span>
+                  <span className="inline-block rounded-lg bg-surface px-3 py-1">{division}</span>
                 )}
               </li>
             ))}
@@ -32,9 +32,9 @@ export function GuidebookFindings({ result, onSelectDivision, disabled }) {
         </section>
       )}
       {timeline.length > 0 && (
-        <section className="rounded-xl border border-[#E4E2DA] p-4 sm:col-span-2">
+        <section className="rounded-xl border border-line p-4 sm:col-span-2">
           <h4 className="font-bold mb-2">Timeline</h4>
-          <ul className="divide-y divide-[#E4E2DA]">
+          <ul className="divide-y divide-line">
             {timeline.map(({ tahap, tanggal, keterangan, kandidat_deadline }, index) => (
               <li key={index} className="py-2 flex flex-wrap gap-x-4 gap-y-1">
                 <span className="font-mono text-xs font-semibold">
@@ -61,7 +61,7 @@ export function GuidebookFindings({ result, onSelectDivision, disabled }) {
         </section>
       )}
       {biaya.length > 0 && (
-        <section className="rounded-xl border border-[#E4E2DA] p-4">
+        <section className="rounded-xl border border-line p-4">
           <h4 className="font-bold mb-2">Biaya</h4>
           <ul className="list-disc pl-5 space-y-1">
             {biaya.map((fee, index) => <li key={index}>{fee}</li>)}
@@ -69,7 +69,7 @@ export function GuidebookFindings({ result, onSelectDivision, disabled }) {
         </section>
       )}
       {bobot_penilaian.length > 0 && (
-        <section className="rounded-xl border border-[#E4E2DA] p-4">
+        <section className="rounded-xl border border-line p-4">
           <h4 className="font-bold mb-2">Bobot penilaian</h4>
           <dl className="space-y-1">
             {bobot_penilaian.map(({ kriteria, bobot }, index) => (
@@ -97,9 +97,9 @@ export function GuidebookRequirementSource({ item, className = '' }) {
   if (!metadata.length && !kutipan_sumber && !catatan) return null;
 
   return (
-    <div className={`space-y-1 text-xs text-[#525866] ${className}`}>
+    <div className={`space-y-1 text-xs text-subtle ${className}`}>
       {metadata.length > 0 && <p className="font-semibold">{metadata.join(' · ')}</p>}
-      {kutipan_sumber && <blockquote className="border-l-2 border-lime-400 pl-2">“{kutipan_sumber}”</blockquote>}
+      {kutipan_sumber && <blockquote className="border-l-2 border-accent-400 pl-2">“{kutipan_sumber}”</blockquote>}
       {catatan && <p>{catatan}</p>}
     </div>
   );
