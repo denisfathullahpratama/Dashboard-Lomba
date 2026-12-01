@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  /* Custom subtle light scrollbar */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #f2f0e9;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d2cfc5;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b5b1a5;
+  }
+}
+
+/* Architectural editorial blueprint grid — crisp Light Mode */
+.bg-tactical-grid {
+  background-color: #f6f5f0;
+  background-image:
+    linear-gradient(to right, rgba(17, 19, 24, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 19, 24, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Subtle dot pattern for cards / dossier panels */
+.bg-dossier-dots {
+  background-image: radial-gradient(rgba(17, 19, 24, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Tactile click ripple effect */
+.tactile-ripple {
+  position: relative;
+  overflow: hidden;
+}
+
+.tactile-ripple::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(17, 19, 24, 0.14) 10%, transparent 65%);
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.tactile-ripple:active::after {
+  transform: scale(2.2);
+  opacity: 1;
+  transition: 0s;
+}
