@@ -23,6 +23,7 @@ import {
   FolderArchive
 } from 'lucide-react';
 import {
+  DEFAULT_TEAM_NAME,
   INITIAL_BIODATA_FIELDS,
   MAX_SYSTEM_FILE_SIZE_BYTES,
   TEAM_MEMBERS
@@ -134,7 +135,7 @@ export function CompetitionDetailView({
     });
 
     const formatted = `BIODATA LINEUP TIM — ${competition.nama_lomba.toUpperCase()}
-Tim: ${competition.nama_tim || 'GarudaTech'} (${activeRoster.length}/${maxMembers} Peserta)
+Tim: ${competition.nama_tim || DEFAULT_TEAM_NAME} (${activeRoster.length}/${maxMembers} Peserta)
 ==================================================
 
 ${lines.join('\n\n')}`;
@@ -500,7 +501,7 @@ ${lines.join('\n\n')}`;
                 PIC: {competition.pic}
               </span>
               <span className="text-xs px-2.5 py-1 rounded-lg bg-[#F3F1EA] text-[#525866] border border-[#E4E2DA] font-medium">
-                Tim: {competition.nama_tim || 'GarudaTech'}
+                Tim: {competition.nama_tim || DEFAULT_TEAM_NAME}
               </span>
             </div>
 
@@ -733,7 +734,7 @@ ${lines.join('\n\n')}`;
                   <input
                     type="text"
                     required
-                    placeholder="Contoh: PitchDeck_GarudaTech_UNESA.pdf"
+                    placeholder="Contoh: PitchDeck_OkChamp_UNESA.pdf"
                     value={newBerkasForm.format_penamaan}
                     onChange={(e) =>
                       setNewBerkasForm({ ...newBerkasForm, format_penamaan: e.target.value })

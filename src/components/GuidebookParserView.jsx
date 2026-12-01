@@ -13,7 +13,12 @@ import {
   AlertTriangle,
   SlidersHorizontal
 } from 'lucide-react';
-import { TEAM_MEMBERS } from '../lib/constants';
+import {
+  DEFAULT_TEAM_NAME,
+  TEAM_MEMBERS,
+  pickDefaultPic,
+  toFileSafeTeamName
+} from '../lib/constants';
 import { formatBytesToMB } from '../lib/utils';
 import { saveCompetition } from '../lib/storage';
 import { deleteLargeFileFromIDB, saveLargeFileToIDB } from '../lib/idb';
@@ -84,7 +89,8 @@ function extractLocalDeadline(text) {
 /**
  * Fallback parser lokal (hanya berjalan jika Gemini API Key kosong).
  */
-function parseGuidebookLocally(text, teamName) {
+function parseGuidebookLocally(text, rawTeamName) {
+  const teamName = toFileSafeTeamName(rawTeamName);
   const clean = text.trim();
   const lines = clean.split('\n').map((l) => l.trim()).filter(Boolean);
   const firstLine = lines[0] || 'Kompetisi Mahasiswa';
@@ -196,8 +202,8 @@ export function GuidebookParserView({
   const [uploadedDocs, setUploadedDocs] = useState([]);
   const [analyzedSource, setAnalyzedSource] = useState(null);
   const [revisionInstruction, setRevisionInstruction] = useState('');
-  const [teamName, setTeamName] = useState('GarudaTech');
-  const [selectedPic, setSelectedPic] = useState(teamMembers[0] || 'Ojan');
+  const [teamName, setTeamName] = useState(DEFAULT_TEAM_NAME);
+  const [selectedPic, setSelectedPic] = useState(() => pickDefaultPic(teamMembers) || 'Denis');
   const [geminiApiKey, setGeminiApiKey] = useState(
     () =>
       globalThis.__gemini_api_key ||
@@ -233,7 +239,7 @@ export function GuidebookParserView({
 
   useEffect(() => {
     if (!teamMembers.includes(selectedPic) && teamMembers.length > 0) {
-      setSelectedPic(teamMembers[0]);
+      setSelectedPic(pickDefaultPic(teamMembers));
     }
   }, [teamMembers, selectedPic]);
 
@@ -408,7 +414,7 @@ export function GuidebookParserView({
     setParsedPreview((prev) => ({
       ...prev,
       participants: nextList,
-      pic: nextList.includes(prev.pic) ? prev.pic : nextList[0] || teamMembers[0] || ''
+      pic: nextList.includes(prev.pic) ? prev.pic : pickDefaultPic(nextList) || pickDefaultPic(teamMembers)
     }));
   };
 
@@ -591,7 +597,7 @@ export function GuidebookParserView({
                 type="text"
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Contoh: GarudaTech"
+                placeholder="Contoh: Ok Champ!"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#DCD9CE] text-sm text-[#111318] focus:border-[#111318] focus:outline-none"
               />
             </div>

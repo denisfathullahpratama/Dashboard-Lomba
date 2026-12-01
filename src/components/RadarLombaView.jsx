@@ -15,7 +15,13 @@ import {
   Loader2,
   Radar
 } from 'lucide-react';
-import { TEAM_MEMBERS, getFutureDateStr } from '../lib/constants';
+import {
+  DEFAULT_TEAM_NAME,
+  TEAM_MEMBERS,
+  getFutureDateStr,
+  pickDefaultPic,
+  toFileSafeTeamName
+} from '../lib/constants';
 import {
   calculateDaysLeft,
   getDeadlineBadge,
@@ -59,20 +65,20 @@ export function RadarLombaView({
 
   const [manualForm, setManualForm] = useState({
     nama_lomba: '',
-    nama_tim: 'GarudaTech',
+    nama_tim: DEFAULT_TEAM_NAME,
     maxMembers: defaultMax,
     participants: defaultParticipants,
-    pic: defaultParticipants[0] || teamMembers[0] || 'Ojan',
+    pic: pickDefaultPic(defaultParticipants) || pickDefaultPic(teamMembers) || 'Denis',
     deadline: getFutureDateStr(7),
     link_guidebook: '-',
     link_submit: '-',
     ringkasan_aturan:
       '• Ketentuan Tim: Maksimal 3 orang mahasiswa aktif.\n• Format Karya: PDF A4, Font Times New Roman 12pt, Spasi 1.5.',
     karya_nama: 'Naskah Karya Utama',
-    karya_format: 'Karya_GarudaTech.pdf',
+    karya_format: `Karya_${toFileSafeTeamName(DEFAULT_TEAM_NAME)}.pdf`,
     karya_max_size: '15 MB',
     admin_nama: 'KTM & Bukti Follow Anggota',
-    admin_format: 'Admin_GarudaTech.pdf',
+    admin_format: `Admin_${toFileSafeTeamName(DEFAULT_TEAM_NAME)}.pdf`,
     admin_max_size: '5 MB'
   });
 
@@ -83,7 +89,7 @@ export function RadarLombaView({
       ...prev,
       maxMembers: m,
       participants: p,
-      pic: p[0] || teamMembers[0] || ''
+      pic: pickDefaultPic(p) || pickDefaultPic(teamMembers)
     }));
     setShowManualModal(true);
   };
@@ -92,7 +98,7 @@ export function RadarLombaView({
     setManualForm((prev) => ({
       ...prev,
       participants: nextList,
-      pic: nextList.includes(prev.pic) ? prev.pic : nextList[0] || teamMembers[0] || ''
+      pic: nextList.includes(prev.pic) ? prev.pic : pickDefaultPic(nextList) || pickDefaultPic(teamMembers)
     }));
   };
 

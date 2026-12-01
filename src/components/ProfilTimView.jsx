@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   IdCard,
@@ -60,8 +60,21 @@ export function ProfilTimView({
   // Konfirmasi hapus anggota
   const [confirmRemoveMember, setConfirmRemoveMember] = useState(null);
 
+  // Hanya timpa draft anggota yang data tersimpannya benar-benar berubah,
+  // supaya ketikan yang belum disimpan di kartu lain tidak hilang saat sinkron.
+  const prevSavedRef = useRef(membersProfile);
   useEffect(() => {
-    setDraftProfiles(membersProfile);
+    const prevSaved = prevSavedRef.current;
+    prevSavedRef.current = membersProfile;
+    setDraftProfiles((prevDrafts) => {
+      const next = {};
+      for (const key of Object.keys(membersProfile)) {
+        const savedChanged =
+          JSON.stringify(prevSaved?.[key]) !== JSON.stringify(membersProfile[key]);
+        next[key] = savedChanged || !prevDrafts[key] ? membersProfile[key] : prevDrafts[key];
+      }
+      return next;
+    });
   }, [membersProfile]);
 
   const handleFieldChange = (memberKey, field, value) => {

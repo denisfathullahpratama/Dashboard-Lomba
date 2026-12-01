@@ -1,4 +1,16 @@
 export const TEAM_MEMBERS = ['Ojan', 'Uqi', 'Denis', 'Memet'];
+export const DEFAULT_TEAM_NAME = 'Ok Champ!';
+export const DEFAULT_PIC = 'Denis';
+
+// Nama tim yang aman dipakai di nama file: "Ok Champ!" -> "OkChamp"
+export function toFileSafeTeamName(name) {
+  const safe = String(name || '').replace(/[^A-Za-z0-9_-]+/g, '');
+  return safe || 'Tim';
+}
+
+export function pickDefaultPic(members) {
+  return members.includes(DEFAULT_PIC) ? DEFAULT_PIC : members[0] || '';
+}
 export const MAX_SYSTEM_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB per file
 
 export const DEFAULT_FONNTE_CONFIG = {

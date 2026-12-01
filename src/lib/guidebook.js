@@ -1,3 +1,5 @@
+import { toFileSafeTeamName } from './constants';
+
 const API_ROOT = 'https://generativelanguage.googleapis.com';
 const INLINE_LIMIT_BYTES = 10_000_000;
 
@@ -61,7 +63,7 @@ const systemInstruction = `Bedah guidebook kompetisi untuk membuat checklist pen
 - Baca seluruh lampiran dan teks yang relevan. Temukan semua divisi. Jika fokus belum dipilih dan ada banyak divisi, bedakan aturan umum dan aturan per divisi. Jangan satukan slot atau deadline dari divisi yang berbeda. Jika fokus dipilih, pertahankan aturan umum yang juga berlaku.
 - Buat satu item per syarat yang bisa ditindaklanjuti. Pisahkan KTM, surat aktif, bukti bayar, follow per platform, twibbon, story, proposal, abstrak, orisinalitas, dan tautan jika memang diminta. Jangan menambahkan syarat yang tidak tertulis. Cantumkan tahap, cakupan divisi, syarat opsional/bersyarat, dan instruksi penggabungan pada catatan bila relevan.
 - Tandai Per Orang bila bukti harus dikumpulkan dari tiap anggota, termasuk jika panitia meminta bukti tersebut digabung menjadi satu PDF. Markas Lomba mengumpulkan slot anggota lalu menggabungkannya. Tandai Per Tim bila hanya ada satu dokumen untuk seluruh tim.
-- Pertahankan pola penamaan asli (huruf, pemisah, dan ekstensi). Isi placeholder nama tim, ketua, atau universitas hanya bila nilainya tersedia dan relevan. Jangan menebak singkatan kampus, identitas, atau data yang belum ada. Bila pola tidak disebutkan, boleh beri saran nama yang jelas dan tandai format_eksak_dari_guidebook=false. Kosongkan max_size bila tidak tertulis.
+- Pertahankan pola penamaan asli (huruf, pemisah, dan ekstensi). Saat mengisi nama tim di nama file, pakai nama_tim_untuk_nama_file. Isi placeholder nama tim, ketua, atau universitas hanya bila nilainya tersedia dan relevan. Jangan menebak singkatan kampus, identitas, atau data yang belum ada. Bila pola tidak disebutkan, boleh beri saran nama yang jelas dan tandai format_eksak_dari_guidebook=false. Kosongkan max_size bila tidak tertulis.
 - Untuk setiap berkas, sertakan indeks lampiran, halaman fisik PDF, kutipan pendek dari sumber, dan rincian praktis. Untuk teks atau gambar jangan mengarang nomor halaman. Jika sumber tidak ditemukan, gunakan 0 dan kutipan kosong. Jangan menebak aturan, angka, bobot, tautan, atau biaya. Gunakan string/daftar kosong untuk data yang tidak tersedia. Catat konflik antarsumber dan hal yang perlu diverifikasi.
 - Buat timeline semua tahap yang relevan, termasuk yang sudah lewat. Untuk rentang, masukkan penutupan di tanggal dan rentang lengkap serta jam/zona di keterangan. Gunakan tahun edisi acara bila eksplisit atau jelas dari sumber; jika masih ambigu, biarkan tanggal kosong dan tulis tanggal asli pada keterangan. Set kandidat_deadline=true hanya untuk batas akhir pendaftaran atau pengumpulan yang berlaku untuk fokus/gelombang terpilih. Pembukaan, pengumuman, dan acara bukan kandidat. Jika belum ada fokus dan tanggal berbeda antar divisi, jangan jadikan tenggat divisi tertentu sebagai kandidat.
 - Ringkas tema, batas anggota, format karya, halaman, kertas, font, spasi, margin dan sitasi. Isi red_flags dengan larangan yang berdampak, seperti blind review, batas plagiarisme, format, dan diskualifikasi. Catat biaya per tahap/gelombang serta bobot penilaian jika disebut.`;
@@ -225,6 +227,7 @@ export async function analyzeGuidebook({
   const context = {
     tanggal_acuan_WIB: today,
     nama_tim: teamName,
+    nama_tim_untuk_nama_file: toFileSafeTeamName(teamName),
     nama_ketua: profile?.namaLengkap || '',
     universitas: profile?.universitas || '',
     fokus: focus
