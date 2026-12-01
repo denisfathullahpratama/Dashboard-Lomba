@@ -22,6 +22,7 @@ import {
   INITIAL_MEMBERS_DATA,
   TEAM_MEMBERS
 } from './constants';
+import { FIREBASE_WEB_CONFIG } from './firebaseConfig';
 
 const LS_COMP_KEY = 'markas_lomba_competitions_v3';
 const LS_MEMBERS_KEY = 'markas_lomba_members_v3';
@@ -47,9 +48,10 @@ function resolveFirebaseConfig() {
       return JSON.parse(import.meta.env.VITE_FIREBASE_CONFIG);
     }
   } catch (e) {
-    console.warn('Invalid Firebase config, falling back to local mode:', e);
+    console.warn('Invalid Firebase config, using bundled config:', e);
   }
-  return null;
+  if (import.meta.env?.VITE_LOCAL_ONLY === 'true') return null;
+  return FIREBASE_WEB_CONFIG;
 }
 
 const firebaseConfig = resolveFirebaseConfig();
